@@ -2,7 +2,8 @@
   "use strict";
 
   const $ = id => document.getElementById(id);
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
 
   const state = {
     language: "fil-PH",
@@ -17,6 +18,7 @@
     demo: false,
     finalText: "",
     interimText: "",
+    speechBuffer: [],
     wakeLock: null
   };
 
@@ -118,7 +120,8 @@
     }
   };
 
-  const t = key => (translations[state.language] || translations["fil-PH"])[key] || key;
+  const t = key =>
+    (translations[state.language] || translations["fil-PH"])[key] || key;
 
   function normalize(value) {
     return (value || "")
@@ -131,13 +134,30 @@
       .trim();
   }
 
+  // Ibinibilang ang bawat paragraph para hindi basta lumipat sa iba.
   function tokenize(text) {
     const result = [];
     const regex = /\S+/g;
     let match;
+    let paragraph = 0;
+    let lastEnd = 0;
+
     while ((match = regex.exec(text)) !== null) {
-      result.push({ raw: match[0], norm: normalize(match[0]) });
+      const gap = text.slice(lastEnd, match.index);
+
+      if (/\n\s*\n/.test(gap)) {
+        paragraph++;
+      }
+
+      result.push({
+        raw: match[0],
+        norm: normalize(match[0]),
+        paragraph
+      });
+
+      lastEnd = regex.lastIndex;
     }
+
     return result;
   }
 
@@ -147,7 +167,8 @@
     if (state.listening) stopListening();
 
     state.language = lang;
-    document.documentElement.lang = lang === "en-US" ? "en" : "fil";
+    document.documentElement.lang =
+      lang === "en-US" ? "en" : "fil";
 
     document.querySelectorAll("[data-lang]").forEach(button => {
       button.classList.toggle("active", button.dataset.lang === lang);
@@ -202,13 +223,15 @@
 
     if (scroll && nodes.length) {
       const node = nodes[Math.min(state.current, nodes.length - 1)];
+
       if (node) {
         const reader = $("reader");
         const readerRect = reader.getBoundingClientRect();
         const nodeRect = node.getBoundingClientRect();
 
         reader.scrollTo({
-          top: reader.scrollTop + nodeRect.top - readerRect.top - readerRect.height * 0.4,
+          top: reader.scrollTop + nodeRect.top -
+            readerRect.top - readerRect.height * 0.4,
           behavior: "smooth"
         });
       }
@@ -249,6 +272,7 @@
       span.addEventListener("click", () => {
         if ($("tapToggle").checked) {
           state.current = Number(span.dataset.index);
+          state.speechBuffer = [];
           highlight(true);
           $("readerMessage").textContent = t("tapHint");
         }
@@ -288,6 +312,7 @@
     if (demo) $("scriptInput").value = t("demoText");
 
     state.current = 0;
+    state.speechBuffer = [];
     render();
 
     $("homeView").hidden = true;
@@ -318,91 +343,105 @@
     $("micBtn").classList.toggle("active", active);
     $("micStatusDot").classList.toggle("active", active);
     $("micStatus").textContent = active ? t("micOn") : t("micOff");
+
     $("micBtn").setAttribute(
       "aria-label",
       active ? "Stop voice follow" : "Start voice follow"
     );
   }
 
-  function similarity(a, b) {
-    if (a === b) return 1;
-    if (!a || !b || a.length > 30 || b.length > 30) return 0;
+  // Mahigpit na matching: eksaktong magkakasunod na salita.
+  function matchSpeech() {
+    const spoken = state.speechBuffer.slice();
 
-    let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+    if (spoken.length < 3 || !state.words.length) return;
 
-    for (let i = 1; i <= a.length; i++) {
-      const current = [i];
+    const currentWord = state.words[state.current];
+    if (!currentWord) return;
 
-      for (let j = 1; j <= b.length; j++) {
-        current[j] = Math.min(
-          current[j - 1] + 1,
-          previous[j] + 1,
-          previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
-        );
-      }
+    const currentParagraph = currentWord.paragraph;
 
-      previous = current;
+    let paragraphEnd = state.current;
+
+    while (
+      paragraphEnd + 1 < state.words.length &&
+      state.words[paragraphEnd + 1].paragraph === currentParagraph
+    ) {
+      paragraphEnd++;
     }
 
-    return 1 - previous[b.length] / Math.max(a.length, b.length);
-  }
+    const remaining = paragraphEnd - state.current;
 
-  function matchSpeech(text) {
-    const spoken = tokenize(text)
-      .map(word => word.norm)
-      .filter(word => word.length > 1)
-      .slice(-8);
+    // Sa kasalukuyang paragraph lang muna maghahanap.
+    let allowedParagraphs = [currentParagraph];
 
-    if (spoken.length < 2 || !state.words.length) return;
+    // Papayagan lang ang kasunod na paragraph kapag malapit na sa dulo.
+    if (remaining <= 6 && paragraphEnd + 1 < state.words.length) {
+      allowedParagraphs.push(currentParagraph + 1);
+    }
 
-    const from = Math.max(0, state.current - 3);
-    const to = Math.min(state.words.length - 1, state.current + 100);
+    let best = null;
 
-    let best = { score: 0, index: -1, count: 0 };
-
-    const maxN = Math.min(7, spoken.length);
-
-    for (let n = 2; n <= maxN; n++) {
+    // Unahin ang pinakamahabang eksaktong phrase.
+    for (let n = Math.min(7, spoken.length); n >= 3; n--) {
       const phrase = spoken.slice(-n);
 
-      for (let i = from; i <= Math.min(to, state.current + 75); i++) {
-        if (i + n > state.words.length) continue;
+      const minIndex = Math.max(0, state.current - 2);
+      const maxIndex = Math.min(
+        state.words.length - n,
+        state.current + 35
+      );
 
-        let score = 0;
+      for (let i = minIndex; i <= maxIndex; i++) {
+        if (!allowedParagraphs.includes(state.words[i].paragraph)) {
+          continue;
+        }
+
+        let matched = true;
 
         for (let j = 0; j < n; j++) {
-          score += similarity(phrase[j], state.words[i + j].norm);
+          if (phrase[j] !== state.words[i + j].norm) {
+            matched = false;
+            break;
+          }
         }
 
-        score /= n;
+        if (!matched) continue;
 
-        const distance = i - state.current;
-        score += distance >= 0
-          ? Math.min(distance / 1200, 0.035)
-          : Math.max(distance / 1500, -0.02);
+        const next = i + n;
 
-        if (score > best.score) {
-          best = { score, index: i, count: n };
+        if (next <= state.current) continue;
+
+        const distance = Math.abs(i - state.current);
+
+        if (
+          !best ||
+          n > best.count ||
+          (n === best.count && distance < best.distance)
+        ) {
+          best = {
+            index: i,
+            count: n,
+            distance
+          };
         }
       }
+
+      if (best) break;
     }
 
-    if (best.index < 0 || best.score < 0.60) return;
+    if (!best) return;
 
-    const next = best.index + best.count;
-
-    if (next > state.current && next - state.current <= 30) {
-      state.current = next;
-      highlight(true);
-    }
+    state.current = best.index + best.count;
+    state.speechBuffer = [];
+    highlight(true);
   }
 
   function createRecognition() {
     const recognition = new SpeechRecognition();
 
-    // Walang standard Taglish speech code.
-    // Filipino ang base language kapag Tagalog o Taglish.
-    recognition.lang = state.language === "en-US" ? "en-US" : "fil-PH";
+    recognition.lang =
+      state.language === "en-US" ? "en-US" : "fil-PH";
 
     recognition.continuous = true;
     recognition.interimResults = true;
@@ -420,22 +459,23 @@
         const result = event.results[i];
         const transcript = result[0]?.transcript || "";
 
+        // Final results lang ang ginagamit sa paglipat ng text.
         if (result.isFinal) {
-          state.finalText = (state.finalText + " " + transcript)
-            .trim()
-            .split(/\s+/)
-            .slice(-20)
-            .join(" ");
+          const newWords = normalize(transcript)
+            .split(" ")
+            .filter(word => word.length > 0);
+
+          state.speechBuffer.push(...newWords);
+          state.speechBuffer = state.speechBuffer.slice(-8);
+
+          state.finalText = transcript;
+          matchSpeech();
         } else {
           interim += transcript + " ";
         }
       }
 
       state.interimText = interim.trim();
-
-      const combined = (state.finalText + " " + state.interimText).trim();
-
-      if (combined) matchSpeech(combined);
     };
 
     recognition.onerror = event => {
@@ -508,6 +548,7 @@
       state.paused = false;
       state.finalText = "";
       state.interimText = "";
+      state.speechBuffer = [];
       state.listening = true;
 
       state.recognition = createRecognition();
@@ -535,6 +576,7 @@
     state.intentionalStop = true;
     state.listening = false;
     state.paused = false;
+    state.speechBuffer = [];
 
     clearTimeout(state.restartTimer);
 
@@ -557,6 +599,7 @@
 
     if (!state.paused) {
       state.paused = true;
+      state.speechBuffer = [];
 
       try {
         state.recognition?.stop();
@@ -600,6 +643,7 @@
 
   $("loadScriptBtn").addEventListener("click", () => {
     const value = localStorage.getItem("tagalog-prompter-script");
+
     if (value !== null) {
       $("scriptInput").value = value;
       render();
@@ -609,6 +653,7 @@
   $("clearScriptBtn").addEventListener("click", () => {
     $("scriptInput").value = "";
     state.current = 0;
+    state.speechBuffer = [];
     render();
     save();
   });
@@ -620,6 +665,7 @@
       $("scriptInput").focus();
       return;
     }
+
     openReader(false);
   });
 
@@ -636,6 +682,7 @@
     state.current = 0;
     state.finalText = "";
     state.interimText = "";
+    state.speechBuffer = [];
     highlight(true);
   });
 
@@ -676,15 +723,22 @@
   let savedTheme = "dark";
 
   try {
-    savedLanguage = localStorage.getItem("tagalog-prompter-language") || "fil-PH";
-    savedTheme = localStorage.getItem("tagalog-prompter-theme") || "dark";
+    savedLanguage =
+      localStorage.getItem("tagalog-prompter-language") || "fil-PH";
+    savedTheme =
+      localStorage.getItem("tagalog-prompter-theme") || "dark";
   } catch (_) {}
 
-  setLanguage(translations[savedLanguage] ? savedLanguage : "fil-PH");
+  setLanguage(
+    translations[savedLanguage] ? savedLanguage : "fil-PH"
+  );
+
   setTheme(savedTheme);
 
-  const savedScript = localStorage.getItem("tagalog-prompter-script");
-  if (savedScript !== null) $("scriptInput").value = savedScript;
+  try {
+    const savedScript = localStorage.getItem("tagalog-prompter-script");
+    if (savedScript !== null) $("scriptInput").value = savedScript;
+  } catch (_) {}
 
   render();
 
