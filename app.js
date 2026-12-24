@@ -52,7 +52,7 @@
       micStart:"Pindutin ang mikropono para simulan ang voice follow.",
       noSpeech:"Hindi suportado ang voice recognition sa browser na ito. Subukan ang Chrome.",
       permission:"Payagan ang paggamit ng mikropono sa browser.",
-      demoText:"Magandang araw sa lahat! Ito ang demo ng Tagalog Prompter. Sundan lamang ang binibigkas mo at awtomatikong susundan ng teksto ang iyong pagsasalita. Pindutin ang kahit anong salita para lumipat agad sa bahaging iyon."
+      demoText:"Maligayang pagdating sa Tagalog Prompter! Isa itong libre at madaling gamiting teleprompter na direktang gumagana sa iyong browser. Habang nagsasalita ka, awtomatikong sinusundan ng teksto ang iyong boses. Pansinin ang salitang naka-highlight. Ipinapakita nito kung nasaan ka na sa iyong script. Kung gusto mong lumipat sa ibang bahagi, pindutin lamang ang anumang salita at agad kang dadalhin doon. Maaari mo ring gamitin ang mga setting para baguhin ang laki ng letra, agwat ng mga linya, at tema ng app. May light mode at dark mode din para mapili mo ang mas komportableng itsura. Sinusuportahan nito ang Tagalog, English, at Taglish na voice recognition. Maaari mong i-save ang iyong script sa device at balikan ito anumang oras. Gumagana ang Tagalog Prompter sa phone, tablet, at laptop gamit ang compatible na browser. Ang iyong script ay nananatili sa browser na ginagamit mo. Subukan ang iba't ibang setting at hanapin ang pinakakomportableng paraan ng paggamit. Salamat sa paggamit ng Tagalog Prompter!"
     },
 
     "en-US": {
@@ -84,7 +84,7 @@
       micStart:"Tap the microphone to start voice follow.",
       noSpeech:"Voice recognition is not supported in this browser. Try Chrome.",
       permission:"Allow microphone access in your browser.",
-      demoText:"Good morning, everyone! This is the Tagalog Prompter demo. Simply follow the words you speak and the text will automatically follow your speech. Tap any word to jump straight to that part."
+      demoText:"Welcome to Tagalog Prompter! This is a free and easy-to-use teleprompter that works directly in your browser. As you speak, the text automatically follows your voice. Notice the highlighted word. It shows exactly where you are in your script. If you want to jump to another part, simply tap any word and the prompter will move there instantly. You can also adjust the font size, line spacing, and app theme in the settings. Choose between light mode and dark mode to get the reading experience you prefer. The app supports Tagalog, English, and Taglish voice recognition. You can save your script on your device and restore it whenever you need it. Tagalog Prompter works on phones, tablets, and laptops using a compatible browser. Your script stays in the browser you use. Explore the settings and find the setup that works best for you. Thank you for using Tagalog Prompter!"
     },
 
     "tl-PH": {
@@ -110,13 +110,13 @@
       lineSpacing:"Line spacing",
       speechNote:"Maaaring mag-iba ang voice recognition depende sa browser at device.",
       footer:"Works sa phone, tablet, at laptop gamit ang compatible browser.",
-      placeholder:"Ilagay muna ang iyong script.",
+      placeholder:"Ilagay muna ang script mo.",
       micOn:"Nakikinig…",paused:"Naka-pause",
       tapHint:"Tap any word para magpatuloy mula roon.",
       micStart:"Tap ang microphone para simulan ang voice follow.",
       noSpeech:"Hindi supported ang voice recognition sa browser na ito. Try Chrome.",
       permission:"Payagan ang microphone access sa browser.",
-      demoText:"Magandang araw sa lahat! Welcome sa Tagalog Prompter demo. Simply follow the words na sinasabi mo at automatic na susundan ng text ang speech mo. Tap any word para lumipat agad sa part na iyon."
+      demoText:"Welcome sa Tagalog Prompter! Isa itong free at madaling gamiting teleprompter na direktang gumagana sa browser mo. Habang nagsasalita ka, automatic na sinusundan ng text ang voice mo. Pansinin ang highlighted word. Ipinapakita nito kung nasaan ka na sa script mo. Kung gusto mong lumipat sa ibang part, tap mo lang ang kahit anong word at agad kang dadalhin doon. Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. May light mode at dark mode din para piliin mo kung alin ang mas komportable sa mata mo. Supported nito ang Tagalog, English, at Taglish voice recognition. Puwede mong i-save ang script mo sa device at i-restore ito kapag kailangan mo. Gumagana ang Tagalog Prompter sa phone, tablet, at laptop gamit ang compatible browser. Nananatili sa browser mo ang script mo. Explore mo ang settings at piliin ang setup na pinakaangkop sa paggamit mo. Salamat sa paggamit ng Tagalog Prompter!"
     }
   };
 
@@ -134,31 +134,74 @@
       .trim();
   }
 
-  // Ibinibilang ang bawat paragraph para hindi basta lumipat sa iba.
-  function tokenize(text) {
-    const result = [];
-    const regex = /\S+/g;
-    let match;
+  // Binabasa ang script at inaalis ang markup bago ito ipakita.
+  // Ang <break> ay nagiging boundary ng paragraph.
+  // Ang laman ng <mark> ay permanenteng naka-highlight.
+  function parseScript(text) {
+    const parts = [];
+    const words = [];
+    const tagPattern = /<break\b[^>]*\/?>|<\/?mark\s*>/gi;
+
+    let important = false;
     let paragraph = 0;
-    let lastEnd = 0;
+    let lastPosition = 0;
 
-    while ((match = regex.exec(text)) !== null) {
-      const gap = text.slice(lastEnd, match.index);
+    function addText(value) {
+      if (!value) return;
 
-      if (/\n\s*\n/.test(gap)) {
-        paragraph++;
-      }
+      const pieces = value.match(/\s+|\S+/g) || [];
 
-      result.push({
-        raw: match[0],
-        norm: normalize(match[0]),
-        paragraph
+      pieces.forEach(piece => {
+        if (/^\s+$/.test(piece)) {
+          parts.push({ type: "space", value: piece });
+
+          if (/\n\s*\n/.test(piece)) {
+            paragraph++;
+          }
+          return;
+        }
+
+        const word = {
+          raw: piece,
+          norm: normalize(piece),
+          paragraph,
+          important
+        };
+
+        parts.push({ type: "word", word });
+        words.push(word);
       });
-
-      lastEnd = regex.lastIndex;
     }
 
-    return result;
+    let match;
+
+    while ((match = tagPattern.exec(text)) !== null) {
+      addText(text.slice(lastPosition, match.index));
+
+      const tag = match[0].toLowerCase();
+
+      if (tag.startsWith("<break")) {
+        // Naglalagay ng pagitan upang hindi magsanib ang mga salita.
+        if (
+          parts.length &&
+          parts[parts.length - 1].type !== "space"
+        ) {
+          parts.push({ type: "space", value: " " });
+        }
+
+        paragraph++;
+      } else if (tag === "<mark>") {
+        important = true;
+      } else if (tag === "</mark>") {
+        important = false;
+      }
+
+      lastPosition = tagPattern.lastIndex;
+    }
+
+    addText(text.slice(lastPosition));
+
+    return { parts, words };
   }
 
   function setLanguage(lang) {
@@ -196,7 +239,9 @@
   }
 
   function updateWordCount() {
-    const count = tokenize($("scriptInput").value).length;
+    const parsed = parseScript($("scriptInput").value);
+    const count = parsed.words.length;
+
     $("wordCount").textContent =
       count + (state.language === "en-US" ? " words" : " salita");
   }
@@ -208,6 +253,39 @@
 
     $("readerProgress").textContent = percent + "%";
     $("readerPosition").textContent = done + " / " + total;
+  }
+
+  function addHighlightStyles() {
+    if ($("prompterHighlightStyles")) return;
+
+    const style = document.createElement("style");
+    style.id = "prompterHighlightStyles";
+    style.textContent = `
+      #scriptDisplay .word.important {
+        background: #ffe36e !important;
+        color: #172033 !important;
+        border-radius: .22em;
+        padding: 0 .08em;
+        box-decoration-break: clone;
+        -webkit-box-decoration-break: clone;
+      }
+
+      #scriptDisplay .word.current:not(.important) {
+        background: #b9dcff !important;
+        color: #10233d !important;
+        border-radius: .22em;
+        padding: 0 .08em;
+      }
+
+      #scriptDisplay .word.current.important {
+        background: #ffe36e !important;
+        color: #172033 !important;
+        outline: 2px solid #69b7ff;
+        outline-offset: 1px;
+      }
+    `;
+
+    document.head.append(style);
   }
 
   function highlight(scroll = false) {
@@ -239,8 +317,13 @@
   }
 
   function render() {
+    addHighlightStyles();
+
     const text = $("scriptInput").value;
-    state.words = tokenize(text);
+    const parsed = parseScript(text);
+
+    state.words = parsed.words;
+    state.current = Math.min(state.current, state.words.length);
 
     const box = $("scriptDisplay");
     box.replaceChildren();
@@ -255,19 +338,22 @@
       return;
     }
 
-    const parts = text.match(/\S+|\s+/g) || [];
-    let index = 0;
+    let wordIndex = 0;
 
-    parts.forEach(part => {
-      if (/^\s+$/.test(part)) {
-        box.append(document.createTextNode(part));
+    parsed.parts.forEach(part => {
+      if (part.type === "space") {
+        box.append(document.createTextNode(part.value));
         return;
       }
 
+      const word = part.word;
       const span = document.createElement("span");
+
       span.className = "word future";
-      span.dataset.index = index;
-      span.textContent = part;
+      if (word.important) span.classList.add("important");
+
+      span.dataset.index = wordIndex;
+      span.textContent = word.raw;
 
       span.addEventListener("click", () => {
         if ($("tapToggle").checked) {
@@ -279,7 +365,7 @@
       });
 
       box.append(span);
-      index++;
+      wordIndex++;
     });
 
     highlight(false);
@@ -350,7 +436,7 @@
     );
   }
 
-  // Mahigpit na matching: eksaktong magkakasunod na salita.
+  // Mahigpit na phrase matching sa kasalukuyang bahagi ng script.
   function matchSpeech() {
     const spoken = state.speechBuffer.slice();
 
@@ -372,30 +458,42 @@
 
     const remaining = paragraphEnd - state.current;
 
-    // Sa kasalukuyang paragraph lang muna maghahanap.
-    let allowedParagraphs = [currentParagraph];
+    const allowedParagraphs = [currentParagraph];
 
-    // Papayagan lang ang kasunod na paragraph kapag malapit na sa dulo.
-    if (remaining <= 6 && paragraphEnd + 1 < state.words.length) {
+    // Papayagan ang kasunod na bahagi kapag malapit na sa dulo.
+    if (remaining <= 5 && paragraphEnd + 1 < state.words.length) {
       allowedParagraphs.push(currentParagraph + 1);
     }
 
     let best = null;
 
-    // Unahin ang pinakamahabang eksaktong phrase.
-    for (let n = Math.min(7, spoken.length); n >= 3; n--) {
+    for (let n = Math.min(8, spoken.length); n >= 3; n--) {
       const phrase = spoken.slice(-n);
 
       const minIndex = Math.max(0, state.current - 2);
       const maxIndex = Math.min(
         state.words.length - n,
-        state.current + 35
+        state.current + 25
       );
 
       for (let i = minIndex; i <= maxIndex; i++) {
         if (!allowedParagraphs.includes(state.words[i].paragraph)) {
           continue;
         }
+
+        // Hindi maaaring tumawid ang phrase sa paragraph boundary.
+        let sameParagraph = true;
+
+        for (let j = 0; j < n; j++) {
+          if (
+            state.words[i + j].paragraph !== state.words[i].paragraph
+          ) {
+            sameParagraph = false;
+            break;
+          }
+        }
+
+        if (!sameParagraph) continue;
 
         let matched = true;
 
@@ -409,7 +507,6 @@
         if (!matched) continue;
 
         const next = i + n;
-
         if (next <= state.current) continue;
 
         const distance = Math.abs(i - state.current);
@@ -419,11 +516,7 @@
           n > best.count ||
           (n === best.count && distance < best.distance)
         ) {
-          best = {
-            index: i,
-            count: n,
-            distance
-          };
+          best = { index: i, count: n, distance };
         }
       }
 
@@ -459,7 +552,6 @@
         const result = event.results[i];
         const transcript = result[0]?.transcript || "";
 
-        // Final results lang ang ginagamit sa paglipat ng text.
         if (result.isFinal) {
           const newWords = normalize(transcript)
             .split(" ")
@@ -646,6 +738,7 @@
 
     if (value !== null) {
       $("scriptInput").value = value;
+      state.current = 0;
       render();
     }
   });
