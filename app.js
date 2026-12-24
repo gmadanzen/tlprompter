@@ -63,6 +63,7 @@
 
 Maaari mo ring gamitin ang mga setting para baguhin ang laki ng letra, agwat ng mga linya, at tema ng app. May light mode at dark mode din para mapili mo ang mas komportableng itsura. Sinusuportahan nito ang Tagalog, English, at Taglish na voice recognition. Maaari mong i-save ang iyong script sa device at balikan ito anumang oras. Salamat sa paggamit ng Tagalog Prompter!`
     },
+
     "en-US": {
       tagline: "Follow your script with ease and confidence.",
       welcome: "WELCOME TO",
@@ -100,6 +101,7 @@ Maaari mo ring gamitin ang mga setting para baguhin ang laki ng letra, agwat ng 
 
 You can also adjust the font size, line spacing, and app theme in the settings. Choose between light mode and dark mode to get the reading experience you prefer. The app supports Tagalog, English, and Taglish voice recognition. You can save your script on your device and restore it whenever you need it. Thank you for using Tagalog Prompter!`
     },
+
     "tl-PH": {
       tagline: "Sundan ang script mo nang madali at confident.",
       welcome: "WELCOME TO",
@@ -185,6 +187,7 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     }
 
     let match;
+
     while ((match = tagPattern.exec(text)) !== null) {
       addText(text.slice(lastPosition, match.index));
 
@@ -298,6 +301,7 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
 
     if (scroll && nodes.length) {
       const node = nodes[Math.min(state.current, nodes.length - 1)];
+
       if (node) {
         const reader = $("reader");
         const readerRect = reader.getBoundingClientRect();
@@ -460,7 +464,6 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     );
   }
 
-  // Sensitivity controls phrase length and search distance.
   function getSensitivitySettings() {
     const settings = {
       low: { minWords: 4, maxAhead: 8, maxPhrase: 8 },
@@ -471,7 +474,6 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     return settings[state.sensitivity] || settings.normal;
   }
 
-  // Match only nearby words in the current paragraph.
   function matchSpeech() {
     const spoken = state.speechBuffer.slice();
     const config = getSensitivitySettings();
@@ -600,18 +602,21 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
           try {
             state.recognition = createRecognition();
             state.recognition.start();
-          } catch (_) {
+          } catch (error) {
             stopListening();
             $("readerMessage").textContent =
               "Hindi maipagpatuloy ang voice recognition. Subukang simulan muli.";
           }
         }, 500);
+      } else if (!state.listening) {
+        setMic(false);
       }
     };
 
     return recognition;
   }
 
+  // Updated microphone startup.
   async function startListening() {
     if (!SpeechRecognition) {
       $("readerMessage").textContent = t("noSpeech");
@@ -619,24 +624,23 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     }
 
     if (!$("voiceToggle").checked) {
-      $("readerMessage").textContent = "Voice Follow is turned off in settings.";
+      $("readerMessage").textContent =
+        "Voice Follow is turned off in settings.";
       return;
     }
 
+    if (state.listening) return;
+
     try {
-      $("readerMessage").textContent = "Inihahanda ang microphone…";
-
-      if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error("Microphone permission API is unavailable.");
-      }
-
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach(track => track.stop());
-
       state.intentionalStop = false;
       state.paused = false;
       state.speechBuffer = [];
       state.listening = true;
+
+      $("readerMessage").textContent =
+        "Sinisimulan ang voice recognition...";
+
+      setMic(true);
 
       state.recognition = createRecognition();
       state.recognition.start();
@@ -646,6 +650,7 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
           state.wakeLock = await navigator.wakeLock.request("screen");
         }
       } catch (_) {}
+
     } catch (error) {
       state.listening = false;
       state.intentionalStop = true;
@@ -654,7 +659,7 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
       $("readerMessage").textContent =
         error.name === "NotAllowedError"
           ? t("permission")
-          : "Hindi ma-access ang microphone. Suriin ang browser permission at internet connection.";
+          : "Hindi masimulan ang voice recognition: " + error.message;
     }
   }
 
@@ -714,7 +719,6 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     } catch (_) {}
   }
 
-  // Import and export plain TXT files.
   function importScript(file) {
     if (!file) return;
 
@@ -755,10 +759,9 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     link.click();
     link.remove();
 
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  // Search the script and jump to matching words.
   function updateSearchMatches() {
     const input = $("scriptSearchInput");
     if (!input) return;
@@ -810,7 +813,6 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     updateSearchDisplay();
   }
 
-  // Wrap selected script text in <mark> tags.
   function applyHighlight() {
     const input = $("scriptInput");
     const start = input.selectionStart;
@@ -827,10 +829,7 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
 
     input.value = before + "<mark>" + selected + "</mark>" + after;
     input.focus();
-    input.setSelectionRange(
-      start + 6,
-      start + 6 + selected.length
-    );
+    input.setSelectionRange(start + 6, start + 6 + selected.length);
 
     render();
     save();
@@ -854,7 +853,6 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     save();
   }
 
-  // Mirror mode.
   function toggleMirror() {
     state.mirror = !state.mirror;
     $("readerView").classList.toggle("mirror-mode", state.mirror);
@@ -866,7 +864,6 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     $("mirrorModeBtn").setAttribute("aria-pressed", String(state.mirror));
   }
 
-  // Presentation mode with Escape key support.
   async function togglePresentation() {
     if (state.presentation) {
       exitPresentation();
@@ -908,7 +905,7 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     }
   });
 
-  // Existing language controls.
+  // Language controls.
   document.querySelectorAll("[data-lang]").forEach(button => {
     button.addEventListener("click", () => setLanguage(button.dataset.lang));
   });
@@ -945,13 +942,18 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
       $("scriptInput").focus();
       return;
     }
+
     openReader(false);
   });
 
   $("closeReaderBtn").addEventListener("click", closeReader);
 
   $("micBtn").addEventListener("click", () => {
-    state.listening ? stopListening() : startListening();
+    if (state.listening) {
+      stopListening();
+    } else {
+      startListening();
+    }
   });
 
   $("stopBtn").addEventListener("click", stopListening);
@@ -996,7 +998,7 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     if (event.target === $("settingsPanel")) closeSettings();
   });
 
-  // New feature: import and export.
+  // Import and export.
   $("importScriptBtn").addEventListener("click", () => {
     $("importScriptInput").click();
   });
@@ -1008,12 +1010,12 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
 
   $("exportScriptBtn").addEventListener("click", exportScript);
 
-  // New feature: script search.
+  // Script search.
   $("scriptSearchInput").addEventListener("input", updateSearchMatches);
   $("scriptSearchPrevBtn").addEventListener("click", () => moveSearch(-1));
   $("scriptSearchNextBtn").addEventListener("click", () => moveSearch(1));
 
-  // New feature: custom highlight.
+  // Custom highlight.
   $("highlightSelectionBtn").addEventListener("click", applyHighlight);
   $("removeHighlightBtn").addEventListener("click", removeHighlight);
 
@@ -1024,30 +1026,37 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     );
 
     try {
-      localStorage.setItem("tagalog-prompter-highlight-color", event.target.value);
+      localStorage.setItem(
+        "tagalog-prompter-highlight-color",
+        event.target.value
+      );
     } catch (_) {}
   });
 
-  // New feature: voice matching sensitivity.
+  // Voice matching sensitivity.
   $("voiceSensitivity").addEventListener("change", event => {
     state.sensitivity = event.target.value;
 
     try {
-      localStorage.setItem("tagalog-prompter-sensitivity", state.sensitivity);
+      localStorage.setItem(
+        "tagalog-prompter-sensitivity",
+        state.sensitivity
+      );
     } catch (_) {}
   });
 
-  // New feature: mirror and presentation modes.
+  // Mirror and presentation.
   $("mirrorModeBtn").addEventListener("click", toggleMirror);
   $("presentationModeBtn").addEventListener("click", togglePresentation);
 
-  // Restore saved settings.
+  // Restore settings.
   let savedLanguage = "fil-PH";
   let savedTheme = "dark";
 
   try {
     savedLanguage =
       localStorage.getItem("tagalog-prompter-language") || "fil-PH";
+
     savedTheme =
       localStorage.getItem("tagalog-prompter-theme") || "dark";
 
@@ -1069,7 +1078,9 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     }
 
     const savedScript = localStorage.getItem("tagalog-prompter-script");
-    if (savedScript !== null) $("scriptInput").value = savedScript;
+    if (savedScript !== null) {
+      $("scriptInput").value = savedScript;
+    }
   } catch (_) {}
 
   setLanguage(
