@@ -1,0 +1,4 @@
+JavaScript syntax check: PASSED
+Node --check completed without syntax errors.
+PWA service-worker registration: implemented; deployment/install not verified here.
+Browser microphone/STT tests: NOT RUN in this build environment.

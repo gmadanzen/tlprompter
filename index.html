@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fil">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101820">
+  <meta name="description" content="Tagalog voice-follow teleprompter para sa Android.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <title>Tagalog Voice-Follow Teleprompter</title>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">TELEPROMPTER</p>
+      <h1>SalitaSabay</h1>
+    </div>
+    <button id="fullscreenBtn" class="icon-btn" type="button" aria-label="Buong screen" title="Buong screen">⛶</button>
+  </header>
+
+  <main>
+    <section id="setupPanel" class="panel setup-panel">
+      <div class="section-heading">
+        <div><h2>Iyong iskrip</h2><p class="muted">I-paste o i-type ang babasahing teksto.</p></div>
+        <span id="savedStatus" class="tiny-status">Naka-save sa device</span>
+      </div>
+      <textarea id="scriptInput" spellcheck="true" placeholder="Ilagay dito ang iyong iskrip..."></textarea>
+      <div class="button-row">
+        <button id="saveScriptBtn" class="secondary-btn" type="button">I-save</button>
+        <button id="clearScriptBtn" class="quiet-btn" type="button">Burahin</button>
+        <button id="loadScriptBtn" class="quiet-btn" type="button">Ibalik ang huling iskrip</button>
+      </div>
+      <div class="settings-grid">
+        <label>Wika ng pagkilala
+          <select id="languageSelect">
+            <option value="fil-PH">Filipino (fil-PH)</option>
+            <option value="tl-PH">Tagalog (tl-PH)</option>
+            <option value="en-PH">English (en-PH)</option>
+          </select>
+        </label>
+        <label>Sensitivity ng pagtutugma
+          <select id="sensitivitySelect">
+            <option value="strict">Mas mahigpit</option>
+            <option value="balanced" selected>Balanse</option>
+            <option value="flexible">Mas maluwag</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="status-panel panel" aria-live="polite">
+      <div class="status-line">
+        <span id="micDot" class="dot"></span>
+        <strong id="micStatus">Hindi aktibo ang mikropono</strong>
+        <span id="supportStatus" class="support-pill">Sinusuri ang suporta…</span>
+      </div>
+      <p id="recognitionMessage" class="muted">Hindi bubuksan ang mikropono hangga't hindi mo pinipili ang “Simulan ang Voice Follow.”</p>
+      <div class="transcript-wrap">
+        <span class="mini-label">HULING NAKILALANG PANANALITA</span>
+        <p id="transcript" class="transcript">Wala pang nakikilalang pananalita.</p>
+      </div>
+      <div class="progress-row">
+        <span id="positionText">Posisyon: 0 / 0 salita</span>
+        <strong id="progressText">0%</strong>
+      </div>
+      <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+    </section>
+
+    <section class="reader-panel">
+      <div class="reader-toolbar">
+        <span class="mini-label">PAGBASA</span>
+        <div class="reader-actions">
+          <button id="smallerBtn" class="small-control" type="button" aria-label="Paliitin ang teksto">A−</button>
+          <button id="largerBtn" class="small-control" type="button" aria-label="Palakihin ang teksto">A+</button>
+          <button id="mirrorBtn" class="small-control" type="button" aria-pressed="false">Salamin: Hindi</button>
+        </div>
+      </div>
+      <div id="reader" class="reader" tabindex="0" aria-label="Ipinapakitang iskrip">
+        <div id="readerTopSpacer" class="reader-spacer"></div>
+        <div id="scriptDisplay" class="script-display">
+          <p class="placeholder">Ilagay muna ang iyong iskrip sa itaas.</p>
+        </div>
+        <div class="reader-spacer"></div>
+      </div>
+      <div class="manual-controls">
+        <button id="scrollUpBtn" class="secondary-btn" type="button">↑ Itaas</button>
+        <button id="scrollDownBtn" class="secondary-btn" type="button">↓ Ibaba</button>
+        <button id="restartBtn" class="secondary-btn" type="button">↺ Simula</button>
+      </div>
+    </section>
+
+    <section class="controls-panel panel">
+      <div class="primary-controls">
+        <button id="startBtn" class="start-btn" type="button">● Simulan ang Voice Follow</button>
+        <button id="pauseBtn" class="pause-btn" type="button" disabled>Pahinga</button>
+        <button id="stopBtn" class="stop-btn" type="button" disabled>Itigil ang mikropono</button>
+      </div>
+      <div class="settings-grid compact">
+        <label>Laki ng linya
+          <input id="lineSpacing" type="range" min="1.25" max="2.2" step="0.05" value="1.65">
+        </label>
+        <label>Paggalaw sa manu-manong scroll
+          <input id="scrollStep" type="range" min="100" max="700" step="50" value="300">
+        </label>
+      </div>
+      <div class="option-row">
+        <label class="check-label"><input id="countdownToggle" type="checkbox"> 3 segundong countdown</label>
+        <label class="check-label"><input id="wakeLockToggle" type="checkbox" checked> Panatilihing gising ang screen</label>
+      </div>
+      <p id="errorMessage" class="error-message" role="alert"></p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Pribado ang iyong iskrip: lokal itong iniimbak sa browser. Ang pagkilala ng boses ay maaaring dumaan sa serbisyo ng browser.</p>
+  </footer>
+  <script src="app.js" defer></script>
+</body>
+</html>
