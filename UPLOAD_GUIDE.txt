@@ -1,0 +1,11 @@
+TAGALOG PROMPTER v3 - UPLOAD GUIDE
+
+1. Extract this ZIP.
+2. Open the TagalogPrompter folder.
+3. In your GitHub repository, replace the existing files at the repository root with the files in this folder.
+4. Keep the icons folder and all files: index.html, styles.css, app.js, manifest.webmanifest, service-worker.js.
+5. Commit the changes and wait for GitHub Pages deployment to finish.
+6. Open the site in a private/incognito tab for the first test. If an old version appears, clear the site's browser cache or unregister the old service worker.
+
+The app now includes Light and Dark themes in Settings. Theme choice is saved on the current device/browser.
+Microphone support depends on the browser/device and requires permission. Test voice-follow after deployment.

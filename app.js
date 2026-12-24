@@ -2,347 +2,56 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const state = {
-    recognition:null, running:false, paused:false, intentionalStop:false,
-    restarting:false, wakeLock:null, words:[], currentIndex:0, lastMatchAt:0,
-    lastTranscript:"", finalTranscript:"", interimTranscript:"", restartTimer:null,
-    fontSize:29, mirrored:false, manualOverrideUntil:0, lastAcceptedAt:0
+  const state = { language:"fil-PH", words:[], current:0, recognition:null, listening:false, paused:false, intentionalStop:false, restartTimer:null, fontSize:36, demo:false, finalText:"", wakeLock:null };
+  const translations = {
+    "fil-PH": {tagline:"Sundan ang iyong script nang madali at kumpiyansa.",welcome:"MALIGAYANG PAGDATING SA",heroText:"Ang iyong simple at maaasahang voice-follow teleprompter.",yourScript:"IYONG SCRIPT",pasteScript:"Ilagay ang iyong script",saved:"Naka-save sa device",save:"I-save",restore:"Ibalik",clear:"Burahin",tryDemo:"Subukan ang Demo",demoHint:"Tingnan kung paano ito gumagana",start:"Simulan",privacy:"Ang iyong script ay naka-save lamang sa browser na ito.",restart:"↺ Simula",micOff:"Mikropono ay naka-off",settings:"Mga Setting",themeLabel:"Tema ng app",lightTheme:"Light",darkTheme:"Dark",recognitionLanguage:"Wika ng voice recognition",voiceFollow:"Voice Follow",tapJump:"Pindutin ang salita para lumipat",lineSpacing:"Agwat ng linya",speechNote:"Maaaring mag-iba ang suporta sa voice recognition depende sa browser at device.",footer:"Gumagana sa phone, tablet, at laptop gamit ang compatible na browser.",placeholder:"Ilagay muna ang iyong script.",micOn:"Nakikinig…",paused:"Naka-pause",tapHint:"Pindutin ang kahit anong salita para magpatuloy mula roon.",micStart:"Pindutin ang mikropono para simulan ang voice follow.",noSpeech:"Hindi suportado ang voice recognition sa browser na ito. Subukan ang Chrome.",permission:"Payagan ang paggamit ng mikropono sa browser.",demoText:"Magandang araw sa lahat! Ito ang demo ng Tagalog Prompter. Sundan lamang ang binibigkas mo at awtomatikong susundan ng teksto ang iyong pagsasalita. Pindutin ang kahit anong salita para lumipat agad sa bahaging iyon."},
+    "en-US": {tagline:"Follow your script with ease and confidence.",welcome:"WELCOME TO",heroText:"Your simple and reliable voice-follow teleprompter.",yourScript:"YOUR SCRIPT",pasteScript:"Add your script",saved:"Saved on this device",save:"Save",restore:"Restore",clear:"Clear",tryDemo:"Try the Demo",demoHint:"See how it works",start:"Start",privacy:"Your script is saved only in this browser.",restart:"↺ Restart",micOff:"Microphone is off",settings:"Settings",themeLabel:"App theme",lightTheme:"Light",darkTheme:"Dark",recognitionLanguage:"Voice recognition language",voiceFollow:"Voice Follow",tapJump:"Tap any word to jump",lineSpacing:"Line spacing",speechNote:"Voice recognition support may vary by browser and device.",footer:"Works on phones, tablets, and laptops with a compatible browser.",placeholder:"Add your script first.",micOn:"Listening…",paused:"Paused",tapHint:"Tap any word to continue from that point.",micStart:"Tap the microphone to start voice follow.",noSpeech:"Voice recognition is not supported in this browser. Try Chrome.",permission:"Allow microphone access in your browser.",demoText:"Good morning, everyone! This is the Tagalog Prompter demo. Simply follow the words you speak and the text will automatically follow your speech. Tap any word to jump straight to that part."}
   };
-  const els = {
-    input:$("scriptInput"), display:$("scriptDisplay"), reader:$("reader"),
-    micDot:$("micDot"), micStatus:$("micStatus"), support:$("supportStatus"),
-    message:$("recognitionMessage"), transcript:$("transcript"),
-    position:$("positionText"), progress:$("progressText"), bar:$("progressBar"),
-    error:$("errorMessage"), start:$("startBtn"), pause:$("pauseBtn"), stop:$("stopBtn")
-  };
-
-  const normalize = value => (value || "").toLocaleLowerCase("fil-PH")
-    .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
-    .replace(/[’‘']/g,"").replace(/[^a-z0-9ñ\s]/gi," ")
-    .replace(/\s+/g," ").trim();
-
-  function tokenizeScript(text) {
-    const tokens=[];
-    const regex=/\S+/g;
-    let match;
-    while((match=regex.exec(text))!==null) {
-      const clean=normalize(match[0]);
-      if(clean) tokens.push({raw:match[0], norm:clean, start:match.index, end:match.index+match[0].length});
-    }
-    return tokens;
+  const t = key => (translations[state.language] || translations["fil-PH"])[key] || key;
+  const normalize = s => (s||"").toLocaleLowerCase(state.language).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’‘']/g,"").replace(/[^a-z0-9ñ\s]/gi," ").replace(/\s+/g," ").trim();
+  function tokenize(text){const out=[];const re=/\S+/g;let m;while((m=re.exec(text)))out.push({raw:m[0],norm:normalize(m[0])});return out;}
+  function setTheme(theme){
+    const chosen = theme === "light" ? "light" : "dark";
+    document.documentElement.dataset.theme = chosen;
+    document.body.dataset.theme = chosen;
+    $("lightThemeBtn").classList.toggle("active", chosen === "light");
+    $("darkThemeBtn").classList.toggle("active", chosen === "dark");
+    $("lightThemeBtn").setAttribute("aria-pressed", String(chosen === "light"));
+    $("darkThemeBtn").setAttribute("aria-pressed", String(chosen === "dark"));
+    try { localStorage.setItem("tagalog-prompter-theme", chosen); } catch (_) {}
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = chosen === "dark" ? "#17264b" : "#fffdf5";
   }
-
-  function renderScript() {
-    const text=els.input.value;
-    state.words=tokenizeScript(text);
-    els.display.innerHTML="";
-    if(!state.words.length) {
-      els.display.innerHTML='<p class="placeholder">Ilagay muna ang iyong iskrip sa itaas.</p>';
-      updateProgress(); return;
-    }
-    // Preserve paragraph breaks while mapping each word to a stable span.
-    const frag=document.createDocumentFragment();
-    let cursor=0;
-    state.words.forEach((w,i)=>{
-      if(w.start>cursor) {
-        const gap=text.slice(cursor,w.start);
-        gap.split(/(\n{2,})/).forEach(part=>{
-          if(/^\n{2,}$/.test(part)) frag.appendChild(document.createElement("br"));
-          else if(part) frag.appendChild(document.createTextNode(part.replace(/\n/g," ")));
-        });
-      }
-      const span=document.createElement("span");
-      span.className="word future"; span.dataset.index=String(i);
-      span.textContent=w.raw;
-      frag.appendChild(span);
-      if(i<state.words.length-1) frag.appendChild(document.createTextNode(" "));
-      cursor=w.end;
-    });
-    els.display.appendChild(frag);
-    applyHighlight();
+  function setLanguage(lang){state.language=lang;document.documentElement.lang=lang==="en-US"?"en":"fil";document.querySelectorAll("[data-lang]").forEach(b=>b.classList.toggle("active",b.dataset.lang===lang));document.querySelectorAll("[data-i18n]").forEach(el=>{const key=el.dataset.i18n;if(translations[lang][key])el.textContent=translations[lang][key];});$("scriptInput").placeholder=lang==="en-US"?"Type or paste your speech here…":"Ilagay o i-paste dito ang iyong speech…";if(state.listening)stopListening();}
+  function updateWordCount(){const n=tokenize($("scriptInput").value).length;$("wordCount").textContent=n+" "+(state.language==="en-US"?"words":"salita");}
+  function render(){const text=$("scriptInput").value;state.words=tokenize(text);const box=$("scriptDisplay");box.replaceChildren();if(!state.words.length){const p=document.createElement("p");p.className="placeholder";p.textContent=t("placeholder");box.append(p);updateProgress();return;}
+    const parts=text.match(/\S+|\s+/g)||[];let index=0;parts.forEach(part=>{if(/^\s+$/.test(part)){box.append(document.createTextNode(part));return;}const span=document.createElement("span");span.className="word future";span.dataset.index=index;span.textContent=part;span.addEventListener("click",()=>{if($("tapToggle").checked){state.current=Number(span.dataset.index);highlight(true);$("readerMessage").textContent=t("tapHint");}});box.append(span);index++;});highlight(false);updateWordCount();}
+  function updateProgress(){const total=state.words.length;const done=Math.min(state.current,total);const pct=total?Math.round(done/total*100):0;$("readerProgress").textContent=pct+"%";$("readerPosition").textContent=done+" / "+total;}
+  function highlight(scroll){const nodes=$("scriptDisplay").querySelectorAll(".word");nodes.forEach((node,i)=>{node.classList.toggle("spoken",i<state.current);node.classList.toggle("current",i===state.current);node.classList.toggle("future",i>state.current);});updateProgress();if(scroll){const node=$("scriptDisplay").querySelector(`[data-index="${Math.min(state.current,Math.max(0,state.words.length-1))}"]`);if(node){const reader=$("reader"),r=reader.getBoundingClientRect(),n=node.getBoundingClientRect();reader.scrollTo({top:reader.scrollTop+n.top-r.top-r.height*.4,behavior:"smooth"});}}}
+  function openReader(demo=false){state.demo=demo;if(demo){$("scriptInput").value=t("demoText");}render();$("homeView").hidden=true;document.querySelector(".topbar").hidden=true;document.querySelector("footer").hidden=true;$("readerView").hidden=false;state.current=0;highlight(false);$("reader").scrollTop=0;$("readerMessage").textContent=t("micStart");}
+  function closeReader(){stopListening();$("readerView").hidden=true;$("homeView").hidden=false;document.querySelector(".topbar").hidden=false;document.querySelector("footer").hidden=false;if(state.demo){$("scriptInput").value="";state.demo=false;render();}}
+  function setMic(active){$("micBtn").classList.toggle("active",active);$("micStatusDot").classList.toggle("active",active);$("micStatus").textContent=active?t("micOn"):t("micOff");$("micBtn").setAttribute("aria-label",active?"Stop voice follow":"Start voice follow");}
+  function similarity(a,b){if(a===b)return 1;if(!a||!b||a.length>24||b.length>24)return 0;let prev=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const cur=[i];for(let j=1;j<=b.length;j++)cur[j]=Math.min(cur[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur;}return 1-prev[b.length]/Math.max(a.length,b.length);}
+  // Match only close to the current reading position; this prevents unrelated later paragraphs from winning.
+  function matchSpeech(text){const spoken=tokenize(text).map(x=>x.norm).filter(x=>x.length>1).slice(-7);if(spoken.length<3||!state.words.length)return;const nMax=Math.min(6,spoken.length);let best={score:0,index:-1,count:0};const from=Math.max(0,state.current-2),to=Math.min(state.words.length-1,state.current+34);
+    for(let n=3;n<=nMax;n++){const phrase=spoken.slice(-n);for(let i=from;i<=Math.min(to,state.current+24);i++){if(i+n>state.words.length)continue;let score=0;for(let j=0;j<n;j++)score+=similarity(phrase[j],state.words[i+j].norm);score/=n;const distance=i-state.current;score-=Math.max(0,distance-10)*.002;if(score>best.score)best={score,index:i,count:n};}}
+    if(best.index>=0&&best.score>=.76){const next=best.index+best.count;if(next>state.current&&next-state.current<=28){state.current=next;highlight(true);}}
   }
-
-  function applyHighlight() {
-    const nodes=els.display.querySelectorAll(".word");
-    nodes.forEach((node,i)=>{
-      node.classList.toggle("spoken",i<state.currentIndex);
-      node.classList.toggle("current",i===state.currentIndex);
-      node.classList.toggle("future",i>state.currentIndex);
-    });
-    updateProgress();
-    const current=els.display.querySelector(`[data-index="${Math.min(state.currentIndex,Math.max(0,state.words.length-1))}"]`);
-    if(current && state.running && !state.paused && Date.now()>state.manualOverrideUntil) {
-      const readerRect=els.reader.getBoundingClientRect();
-      const rect=current.getBoundingClientRect();
-      const target=els.reader.scrollTop + rect.top-readerRect.top - readerRect.height*0.43;
-      els.reader.scrollTo({top:Math.max(0,target),behavior:"smooth"});
-    }
-  }
-
-  function updateProgress() {
-    const total=state.words.length;
-    const done=Math.min(state.currentIndex,total);
-    const pct=total?Math.round(done/total*100):0;
-    els.position.textContent=`Posisyon: ${done} / ${total} salita`;
-    els.progress.textContent=`${pct}%`;
-    els.bar.style.width=pct+"%";
-  }
-
-  function setStatus(kind,title,message) {
-    els.micDot.className="dot"+(kind==="active"?" active":kind==="error"?" error":"");
-    els.micStatus.textContent=title;
-    if(message) els.message.textContent=message;
-  }
-
-  function saveScript() {
-    try {
-      localStorage.setItem("salitasabay-script",els.input.value);
-      $("savedStatus").textContent="Na-save";
-      setTimeout(()=>$("savedStatus").textContent="Naka-save sa device",1600);
-    } catch(e) { els.error.textContent="Hindi ma-save sa storage ng browser."; }
-  }
-  function loadScript() {
-    const value=localStorage.getItem("salitasabay-script");
-    if(value!==null) { els.input.value=value; renderScript(); $("savedStatus").textContent="Naibalik"; }
-  }
-
-  function similarity(a,b) {
-    if(a===b) return 1;
-    if(!a||!b) return 0;
-    if(a.length>30||b.length>30) return 0;
-    let prev=Array.from({length:b.length+1},(_,i)=>i);
-    for(let i=1;i<=a.length;i++) {
-      const cur=[i];
-      for(let j=1;j<=b.length;j++) cur[j]=Math.min(cur[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
-      prev=cur;
-    }
-    return 1-prev[b.length]/Math.max(a.length,b.length);
-  }
-
-  function matchTranscript(transcript) {
-    const spoken=tokenizeScript(transcript).map(t=>t.norm).filter(Boolean);
-    if(spoken.length<2 || !state.words.length) return;
-    const modes={strict:{threshold:.76,window:90},balanced:{threshold:.62,window:150},flexible:{threshold:.52,window:220}};
-    const cfg=modes[$("sensitivitySelect").value]||modes.balanced;
-    const current=state.currentIndex;
-    const start=Math.max(0,current-4);
-    const end=Math.min(state.words.length-1,current+cfg.window);
-    const minN=Math.max(2,Math.min(4,spoken.length));
-    let best={score:0,index:-1,matched:0};
-    // Try overlapping speech windows; score contiguous script windows and reward forward progress modestly.
-    for(let n=minN;n<=Math.min(7,spoken.length);n++) {
-      const speech=spoken.slice(-n);
-      for(let i=start;i<=end-n+1;i++) {
-        let score=0;
-        for(let j=0;j<n;j++) score+=similarity(speech[j],state.words[i+j].norm);
-        score/=n;
-        const progress=i-current;
-        const adjusted=score + (progress>=0?Math.min(progress/1000,.035):Math.max(progress/1200,-.02));
-        if(adjusted>best.score) best={score:adjusted,index:i,matched:n};
-      }
-    }
-    const required=cfg.threshold;
-    if(best.index<0 || best.score<required) return;
-    // Require at least two meaningful matching tokens; don't jump on one common word.
-    if(best.matched<2) return;
-    const next=Math.min(state.words.length,best.index+best.matched);
-    if(next<current-2) return;
-    if(next>current) {
-      state.currentIndex=Math.max(current-1,next);
-      state.lastMatchAt=Date.now();
-      applyHighlight();
-    }
-  }
-
-  function updateTranscript() {
-    const combined=(state.finalTranscript+" "+state.interimTranscript).trim();
-    if(combined) {
-      els.transcript.textContent=combined;
-      const tail=combined.split(/\s+/).slice(-16).join(" ");
-      matchTranscript(tail);
-    }
-  }
-
-  async function acquireWakeLock() {
-    if(!$("wakeLockToggle").checked || !("wakeLock" in navigator)) return;
-    try { state.wakeLock=await navigator.wakeLock.request("screen"); }
-    catch(e) { /* Optional capability; do not block teleprompter. */ }
-  }
-  async function releaseWakeLock() {
-    try { if(state.wakeLock) await state.wakeLock.release(); } catch(e) {}
-    state.wakeLock=null;
-  }
-
-  function createRecognition() {
-    const recognition=new SpeechRecognition();
-    recognition.lang=$("languageSelect").value;
-    recognition.continuous=true;
-    recognition.interimResults=true;
-    recognition.maxAlternatives=3;
-    recognition.onstart=()=>{
-      state.restarting=false;
-      setStatus("active","Nakikinig ang mikropono","Aktibo ang pagkilala ng pananalita. Magsalita nang natural; susundan ng teksto ang pinakamalapit na tugma.");
-    };
-    recognition.onresult=event=>{
-      let interim="";
-      for(let i=event.resultIndex;i<event.results.length;i++) {
-        const result=event.results[i];
-        const transcript=result[0] && result[0].transcript ? result[0].transcript : "";
-        if(result.isFinal) state.finalTranscript=(state.finalTranscript+" "+transcript).trim().split(/\s+/).slice(-45).join(" ");
-        else interim+=transcript+" ";
-      }
-      state.interimTranscript=interim.trim();
-      updateTranscript();
-    };
-    recognition.onerror=event=>{
-      const messages={
-        "not-allowed":"Tinanggihan ang pahintulot sa mikropono. Payagan ang mikropono sa mga setting ng site ng Chrome.",
-        "service-not-allowed":"Hindi pinapayagan ng browser o device ang serbisyo ng pagkilala ng boses.",
-        "audio-capture":"Walang magamit na mikropono. Suriin ang mikropono at pahintulot nito.",
-        "network":"Nagkaroon ng problema sa network. Maaaring kailangan ng internet ang pagkilala ng boses.",
-        "no-speech":"Walang narinig na pananalita. Maaari kang magsalita kapag handa na.",
-        "language-not-supported":"Hindi suportado ng speech service ang napiling wika."
-      };
-      els.error.textContent=messages[event.error]||`Problema sa pagkilala: ${event.error}.`;
-      if(["not-allowed","service-not-allowed","audio-capture","language-not-supported"].includes(event.error)) {
-        state.intentionalStop=true; state.running=false; updateControls();
-        setStatus("error","Hindi gumagana ang mikropono",messages[event.error]||"Suriin ang browser.");
-        releaseWakeLock();
-      }
-    };
-    recognition.onend=()=>{
-      if(state.running && !state.paused && !state.intentionalStop) {
-        state.restarting=true;
-        clearTimeout(state.restartTimer);
-        state.restartTimer=setTimeout(()=>{
-          if(!state.running || state.paused || state.intentionalStop) return;
-          try { recognition.start(); }
-          catch(e) { restartWithNewInstance(); }
-        },450);
-      } else if(!state.running) {
-        setStatus("idle","Hindi aktibo ang mikropono","Huminto ang voice follow.");
-      }
-    };
-    return recognition;
-  }
-
-  function restartWithNewInstance() {
-    if(!state.running || state.paused || state.intentionalStop) return;
-    try {
-      if(state.recognition) { state.recognition.onend=null; state.recognition.stop(); }
-    } catch(e) {}
-    try { state.recognition=createRecognition(); state.recognition.start(); }
-    catch(e) {
-      state.running=false; updateControls();
-      setStatus("error","Hindi maipagpatuloy ang pagkilala","Hindi makapag-restart ang speech service. Subukang simulan muli.");
-      els.error.textContent="Hindi makapag-restart ang speech recognition: "+e.message;
-    }
-  }
-
-  function updateControls() {
-    els.start.disabled=state.running;
-    els.stop.disabled=!state.running;
-    els.pause.disabled=!state.running;
-    els.pause.textContent=state.paused?"Ipagpatuloy":"Pahinga";
-  }
-
-  async function startVoiceFollow() {
-    els.error.textContent="";
-    if(!els.input.value.trim()) { els.error.textContent="Maglagay muna ng iskrip bago simulan."; return; }
-    if(!SpeechRecognition) {
-      setStatus("error","Hindi suportado ang pagkilala ng boses","Hindi available ang Web Speech API sa browser na ito. Subukan ang pinakabagong Chrome sa Android; kung wala pa rin, gumamit ng speech-to-text service sa server.");
-      els.error.textContent="Walang SpeechRecognition o webkitSpeechRecognition sa browser na ito.";
-      return;
-    }
-    renderScript();
-    if($("countdownToggle").checked) {
-      els.start.disabled=true;
-      for(let n=3;n>0;n--) { els.start.textContent=`Magsisimula sa ${n}…`; await new Promise(r=>setTimeout(r,700)); }
-      els.start.textContent="● Simulan ang Voice Follow";
-    }
-    state.intentionalStop=false; state.running=true; state.paused=false;
-    state.finalTranscript=""; state.interimTranscript="";
-    els.transcript.textContent="Naghihintay ng pananalita…";
-    try {
-      // getUserMedia triggers a real permission request; Web Speech then owns recognition capture.
-      if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-        stream.getTracks().forEach(track=>track.stop());
-      } else {
-        throw new Error("Hindi available ang microphone permission API. Gumamit ng HTTPS at Chrome.");
-      }
-      await acquireWakeLock();
-      state.recognition=createRecognition();
-      state.recognition.start();
-      updateControls();
-      document.body.classList.add("recording-mode");
-    } catch(e) {
-      state.running=false; state.intentionalStop=true; updateControls(); releaseWakeLock();
-      setStatus("error","Hindi ma-access ang mikropono","Payagan ang mikropono at tiyaking HTTPS ang website.");
-      els.error.textContent=e.name==="NotAllowedError"?"Hindi pinayagan ang mikropono.":e.message;
-    }
-  }
-
-  function stopVoiceFollow() {
-    state.intentionalStop=true; state.running=false; state.paused=false;
-    clearTimeout(state.restartTimer);
-    try { if(state.recognition) state.recognition.stop(); } catch(e) {}
-    releaseWakeLock(); updateControls();
-    document.body.classList.remove("recording-mode");
-    setStatus("idle","Hindi aktibo ang mikropono","Huminto ang voice follow.");
-  }
-
-  function pauseVoiceFollow() {
-    if(!state.running) return;
-    if(!state.paused) {
-      state.paused=true;
-      try { state.recognition.stop(); } catch(e) {}
-      setStatus("idle","Naka-pause","Naka-pause ang pagkilala. Pindutin ang “Ipagpatuloy” para magpatuloy.");
-    } else {
-      state.paused=false;
-      try { state.recognition.start(); }
-      catch(e) { restartWithNewInstance(); }
-    }
-    updateControls();
-  }
-
-  $("saveScriptBtn").addEventListener("click",saveScript);
-  $("loadScriptBtn").addEventListener("click",loadScript);
-  $("clearScriptBtn").addEventListener("click",()=>{els.input.value="";state.currentIndex=0;renderScript();saveScript();});
-  els.input.addEventListener("input",()=>{renderScript();saveScript();});
-  els.start.addEventListener("click",startVoiceFollow);
-  els.stop.addEventListener("click",stopVoiceFollow);
-  els.pause.addEventListener("click",pauseVoiceFollow);
-  $("restartBtn").addEventListener("click",()=>{state.currentIndex=0;state.finalTranscript="";state.interimTranscript="";applyHighlight();els.reader.scrollTo({top:0,behavior:"smooth"});});
-  $("scrollUpBtn").addEventListener("click",()=>{state.manualOverrideUntil=Date.now()+2500;els.reader.scrollBy({top:-Number($("scrollStep").value),behavior:"smooth"});});
-  $("scrollDownBtn").addEventListener("click",()=>{state.manualOverrideUntil=Date.now()+2500;els.reader.scrollBy({top:Number($("scrollStep").value),behavior:"smooth"});});
-  $("largerBtn").addEventListener("click",()=>{state.fontSize=Math.min(54,state.fontSize+2);els.display.style.fontSize=state.fontSize+"px";});
-  $("smallerBtn").addEventListener("click",()=>{state.fontSize=Math.max(18,state.fontSize-2);els.display.style.fontSize=state.fontSize+"px";});
-  $("lineSpacing").addEventListener("input",e=>els.display.style.lineHeight=e.target.value);
-  $("mirrorBtn").addEventListener("click",()=>{state.mirrored=!state.mirrored;els.display.classList.toggle("mirrored",state.mirrored);$("mirrorBtn").textContent="Salamin: "+(state.mirrored?"Oo":"Hindi");$("mirrorBtn").setAttribute("aria-pressed",String(state.mirrored));});
-  $("fullscreenBtn").addEventListener("click",async()=>{
-    try { if(!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); }
-    catch(e) { els.error.textContent="Hindi available ang full-screen sa browser na ito."; }
-  });
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&state.running&&!state.paused) acquireWakeLock();});
-  window.addEventListener("beforeunload",()=>{try{if(state.recognition)state.recognition.stop();}catch(e){}});
-  if(SpeechRecognition) {
-    els.support.textContent="May Web Speech API";
-    els.message.textContent="May speech recognition API ang browser. Hindi nito ginagarantiya na suportado ang fil-PH; susubukan ito kapag nagsimula ka.";
-  } else {
-    els.support.textContent="Walang Web Speech API";
-    els.support.style.color="#ff858b";
-    els.message.textContent="Hindi nakita ang speech recognition sa browser na ito. Kailangan ng compatible na browser o panlabas na speech-to-text backend.";
-  }
-  loadScript();
-  if(!els.input.value) renderScript();
-  updateControls();
-  // Register the offline app shell only on a secure origin (HTTPS or localhost).
-  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./service-worker.js").catch(err => {
-        console.warn("Hindi mairehistro ang offline app shell:", err);
-      });
-    });
-  }
+  function createRecognition(){const rec=new SpeechRecognition();rec.lang=state.language;rec.continuous=true;rec.interimResults=false;rec.maxAlternatives=1;rec.onresult=e=>{let latest="";for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)latest+=e.results[i][0].transcript+" ";if(latest){state.finalText=(state.finalText+" "+latest).trim().split(/\s+/).slice(-12).join(" ");matchSpeech(state.finalText);}};rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){$("readerMessage").textContent=t("permission");stopListening();}};rec.onend=()=>{if(state.listening&&!state.paused&&!state.intentionalStop){clearTimeout(state.restartTimer);state.restartTimer=setTimeout(()=>{try{state.recognition=createRecognition();state.recognition.start();}catch(_){stopListening();}},500);}};return rec;}
+  async function startListening(){if(!SpeechRecognition){$("readerMessage").textContent=t("noSpeech");return;}if(!$("voiceToggle").checked){$("readerMessage").textContent="Voice Follow is turned off in settings.";return;}try{if(navigator.mediaDevices?.getUserMedia){const stream=await navigator.mediaDevices.getUserMedia({audio:true});stream.getTracks().forEach(x=>x.stop());}state.intentionalStop=false;state.paused=false;state.finalText="";state.listening=true;state.recognition=createRecognition();state.recognition.start();setMic(true);$("readerMessage").textContent="";try{if("wakeLock" in navigator)state.wakeLock=await navigator.wakeLock.request("screen");}catch(_){}}catch(e){state.listening=false;setMic(false);$("readerMessage").textContent=e.name==="NotAllowedError"?t("permission"):t("noSpeech");}}
+  function stopListening(){state.intentionalStop=true;state.listening=false;state.paused=false;clearTimeout(state.restartTimer);try{state.recognition?.stop();}catch(_){}try{state.wakeLock?.release();}catch(_){}state.wakeLock=null;setMic(false);$("pauseBtn").textContent="Ⅱ";}
+  function togglePause(){if(!state.listening)return;if(!state.paused){state.paused=true;try{state.recognition?.stop();}catch(_){}$("pauseBtn").textContent="▶";$("micStatus").textContent=t("paused");}else{state.paused=false;try{state.recognition=createRecognition();state.recognition.start();}catch(_){stopListening();}$("pauseBtn").textContent="Ⅱ";}}
+  function save(){try{localStorage.setItem("tagalog-prompter-script",$("scriptInput").value);$("savedStatus").textContent=state.language==="en-US"?"Saved":"Naka-save";}catch(_){}}
+  document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",()=>setLanguage(b.dataset.lang)));
+  $("scriptInput").addEventListener("input",()=>{render();save();});$("saveScriptBtn").addEventListener("click",save);
+  $("loadScriptBtn").addEventListener("click",()=>{const v=localStorage.getItem("tagalog-prompter-script");if(v!==null){$("scriptInput").value=v;render();}});
+  $("clearScriptBtn").addEventListener("click",()=>{$("scriptInput").value="";state.current=0;render();save();});
+  $("demoBtn").addEventListener("click",()=>openReader(true));$("startReaderBtn").addEventListener("click",()=>{if(!$("scriptInput").value.trim()){ $("scriptInput").focus();return;}openReader(false);});
+  $("closeReaderBtn").addEventListener("click",closeReader);$("micBtn").addEventListener("click",()=>state.listening?stopListening():startListening());$("stopBtn").addEventListener("click",stopListening);$("pauseBtn").addEventListener("click",togglePause);
+  $("restartBtn").addEventListener("click",()=>{state.current=0;highlight(true);});$("fontUpBtn").addEventListener("click",()=>{state.fontSize=Math.min(64,state.fontSize+3);$("scriptDisplay").style.fontSize=state.fontSize+"px";});$("fontDownBtn").addEventListener("click",()=>{state.fontSize=Math.max(22,state.fontSize-3);$("scriptDisplay").style.fontSize=state.fontSize+"px";});$("spacingInput").addEventListener("input",e=>$("scriptDisplay").style.lineHeight=e.target.value);
+  $("lightThemeBtn").addEventListener("click",()=>setTheme("light"));
+  $("darkThemeBtn").addEventListener("click",()=>setTheme("dark"));
+  function openSettings(){$("settingsPanel").hidden=false;}function closeSettings(){$("settingsPanel").hidden=true;}$("settingsBtn").addEventListener("click",openSettings);$("readerSettingsBtn").addEventListener("click",openSettings);$("closeSettingsBtn").addEventListener("click",closeSettings);$("settingsPanel").addEventListener("click",e=>{if(e.target===$("settingsPanel"))closeSettings();});
+  setLanguage("fil-PH");let savedTheme="dark";try{savedTheme=localStorage.getItem("tagalog-prompter-theme")||"dark";}catch(_){}setTheme(savedTheme);const saved=localStorage.getItem("tagalog-prompter-script");if(saved!==null)$("scriptInput").value=saved;render();
+  if("serviceWorker" in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));
 })();

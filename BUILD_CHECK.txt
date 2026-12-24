@@ -1,4 +1,7 @@
-JavaScript syntax check: PASSED
-Node --check completed without syntax errors.
-PWA service-worker registration: implemented; deployment/install not verified here.
-Browser microphone/STT tests: NOT RUN in this build environment.
+Tagalog Prompter build v3
+Responsive setup and reading views for phone, tablet, and laptop
+Tagalog/English UI and speech language option
+Demo mode, word tap-to-jump, voice-follow anchored matching
+Light and Dark themes with saved preference
+PWA manifest and service worker cache v3
+Voice recognition remains browser-dependent and must be tested on target devices.

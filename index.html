@@ -3,111 +3,74 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#101014">
-  <meta name="description" content="SalitaSabay — Tagalog voice-follow teleprompter para sa Android.">
+  <meta name="theme-color" content="#17264b">
+  <meta name="description" content="Tagalog Prompter — voice-follow teleprompter in Tagalog and English.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="styles.css">
-  <title>SalitaSabay — Tagalog Voice-Follow Teleprompter</title>
+  <title>Tagalog Prompter</title>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="./" aria-label="SalitaSabay home">
-      <span class="brand-mark">S</span>
-      <span><span class="eyebrow">VOICE-FOLLOW TELEPROMPTER</span><strong>SalitaSabay</strong></span>
-    </a>
-    <button id="fullscreenBtn" class="icon-btn" type="button" aria-label="Buong screen" title="Buong screen">⛶</button>
+    <a class="brand" href="./" aria-label="Tagalog Prompter home"><span class="brand-mark">▶</span><span>Tagalog <b>Prompter</b><small data-i18n="tagline">Sundan ang iyong script nang madali at kumpiyansa.</small></span></a>
+    <button id="settingsBtn" class="icon-btn" type="button" aria-label="Settings">⚙</button>
   </header>
 
-  <main>
-    <section id="setupPanel" class="panel setup-panel">
-      <div class="section-heading">
-        <div><span class="mini-label">WORKSPACE</span><h2>Iyong iskrip</h2><p class="muted">Ihanda ang babasahin bago magsimula.</p></div>
-        <span id="savedStatus" class="tiny-status">Naka-save sa device</span>
-      </div>
-      <textarea id="scriptInput" spellcheck="true" placeholder="Ilagay o i-paste dito ang iyong iskrip..."></textarea>
-      <div class="button-row">
-        <button id="saveScriptBtn" class="secondary-btn" type="button">I-save ang iskrip</button>
-        <button id="loadScriptBtn" class="quiet-btn" type="button">Ibalik</button>
-        <button id="clearScriptBtn" class="quiet-btn" type="button">Burahin</button>
-      </div>
-      <div class="settings-grid">
-        <label>Wika ng pagkilala
-          <select id="languageSelect">
-            <option value="fil-PH">Filipino (fil-PH)</option>
-            <option value="tl-PH">Tagalog (tl-PH)</option>
-            <option value="en-PH">English (en-PH)</option>
-          </select>
-        </label>
-        <label>Sensitivity ng pagtutugma
-          <select id="sensitivitySelect">
-            <option value="strict">Mas mahigpit</option>
-            <option value="balanced" selected>Balanse</option>
-            <option value="flexible">Mas maluwag</option>
-          </select>
-        </label>
+  <main id="homeView" class="home-view">
+    <section class="hero-card">
+      <p class="eyebrow" data-i18n="welcome">WELCOME TO</p>
+      <h1>Tagalog <span>Prompter</span></h1>
+      <p data-i18n="heroText">Ang iyong simple at maaasahang voice-follow teleprompter.</p>
+      <div class="language-picker" role="group" aria-label="Select language">
+        <button class="language-btn active" data-lang="fil-PH" type="button">🇵🇭 <span>Tagalog</span></button>
+        <button class="language-btn" data-lang="en-US" type="button">🇬🇧 <span>English</span></button>
       </div>
     </section>
 
-    <section class="reader-panel">
-      <div class="reader-toolbar">
-        <div><span class="mini-label">LIVE READING</span><strong class="reader-heading">Sundan ang iyong mga salita</strong></div>
-        <div class="reader-actions">
-          <button id="smallerBtn" class="small-control" type="button" aria-label="Paliitin ang teksto">A−</button>
-          <button id="largerBtn" class="small-control" type="button" aria-label="Palakihin ang teksto">A+</button>
-          <button id="mirrorBtn" class="small-control" type="button" aria-pressed="false">Salamin</button>
-        </div>
+    <section class="editor-card">
+      <div class="section-heading"><div><span class="eyebrow" data-i18n="yourScript">YOUR SCRIPT</span><h2 data-i18n="pasteScript">Ilagay ang iyong script</h2></div><span id="savedStatus" class="saved-status" data-i18n="saved">Naka-save sa device</span></div>
+      <textarea id="scriptInput" spellcheck="true" placeholder="Ilagay o i-paste dito ang iyong speech..."></textarea>
+      <div class="editor-tools">
+        <button id="saveScriptBtn" class="outline-btn" type="button" data-i18n="save">I-save</button>
+        <button id="loadScriptBtn" class="text-btn" type="button" data-i18n="restore">Ibalik</button>
+        <button id="clearScriptBtn" class="text-btn" type="button" data-i18n="clear">Burahin</button>
+        <span id="wordCount" class="word-count">0 words</span>
       </div>
-      <div id="reader" class="reader" tabindex="0" aria-label="Ipinapakitang iskrip">
-        <div id="readerTopSpacer" class="reader-spacer"></div>
-        <div id="scriptDisplay" class="script-display"><p class="placeholder">Ilagay muna ang iyong iskrip sa itaas.</p></div>
-        <div class="reader-spacer"></div>
-      </div>
-      <div class="manual-controls">
-        <button id="scrollUpBtn" class="secondary-btn" type="button">↑ Itaas</button>
-        <button id="scrollDownBtn" class="secondary-btn" type="button">↓ Ibaba</button>
-        <button id="restartBtn" class="secondary-btn" type="button">↺ Simula</button>
-      </div>
-    </section>
-
-    <section class="status-panel panel" aria-live="polite">
-      <div class="status-line">
-        <div class="status-title"><span id="micDot" class="dot"></span><strong id="micStatus">Hindi aktibo ang mikropono</strong></div>
-        <span id="supportStatus" class="support-pill">Sinusuri ang suporta…</span>
-      </div>
-      <p id="recognitionMessage" class="muted">Pindutin ang “Simulan ang Voice Follow” kapag handa ka nang magbasa.</p>
-      <div class="transcript-wrap">
-        <span class="mini-label">HULING NAKILALANG PANANALITA</span>
-        <p id="transcript" class="transcript">Wala pang nakikilalang pananalita.</p>
-      </div>
-      <div class="progress-row"><span id="positionText">Posisyon: 0 / 0 salita</span><strong id="progressText">0%</strong></div>
-      <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
-    </section>
-
-    <section class="controls-panel panel">
-      <div class="section-heading"><div><span class="mini-label">CONTROLS</span><h2>Mga kontrol</h2></div><span class="control-hint">Ikaw ang may kontrol</span></div>
-      <div class="primary-controls">
-        <button id="startBtn" class="start-btn" type="button">● Simulan ang Voice Follow</button>
-        <button id="pauseBtn" class="pause-btn" type="button" disabled>Pahinga</button>
-        <button id="stopBtn" class="stop-btn" type="button" disabled>Itigil</button>
-      </div>
-      <div class="settings-grid compact">
-        <label>Luwag ng pagitan ng linya
-          <input id="lineSpacing" type="range" min="1.25" max="2.2" step="0.05" value="1.65">
-        </label>
-        <label>Layo ng manu-manong scroll
-          <input id="scrollStep" type="range" min="100" max="700" step="50" value="300">
-        </label>
-      </div>
-      <div class="option-row">
-        <label class="check-label"><input id="countdownToggle" type="checkbox"> 3 segundong countdown</label>
-        <label class="check-label"><input id="wakeLockToggle" type="checkbox" checked> Panatilihing gising ang screen</label>
-      </div>
-      <p id="errorMessage" class="error-message" role="alert"></p>
+      <div class="start-row"><button id="demoBtn" class="demo-btn" type="button"><span>▷</span><span><b data-i18n="tryDemo">Subukan ang Demo</b><small data-i18n="demoHint">Tingnan kung paano ito gumagana</small></span></button><button id="startReaderBtn" class="start-btn" type="button"><span>▶</span><span data-i18n="start">Simulan</span></button></div>
+      <p class="privacy-note" data-i18n="privacy">Ang iyong script ay naka-save lamang sa browser na ito.</p>
     </section>
   </main>
 
-  <footer><p>Pribado ang iyong iskrip: lokal itong iniimbak sa browser. Ang pagkilala ng boses ay maaaring dumaan sa serbisyo ng browser.</p></footer>
+  <section id="readerView" class="reader-view" hidden aria-label="Teleprompter reading view">
+    <div class="reader-top"><button id="closeReaderBtn" class="round-btn" type="button" aria-label="Back">✕</button><div class="reader-brand">Tagalog <b>Prompter</b></div><button id="readerSettingsBtn" class="round-btn" type="button" aria-label="Settings">⚙</button></div>
+    <div class="reader-tools"><button id="fontDownBtn" class="round-btn" type="button" aria-label="Smaller text">A−</button><button id="fontUpBtn" class="round-btn" type="button" aria-label="Larger text">A+</button><button id="restartBtn" class="round-btn" type="button" data-i18n="restart">↺ Simula</button><span id="readerProgress" class="reader-progress">0%</span></div>
+    <div id="reader" class="reader" tabindex="0"><div id="scriptDisplay" class="script-display"><p class="placeholder">Ilagay muna ang iyong script.</p></div></div>
+    <div class="reader-status"><span id="micStatusDot" class="mic-dot"></span><span id="micStatus" data-i18n="micOff">Mikropono ay naka-off</span><span id="readerPosition">0 / 0</span></div>
+    <div class="floating-controls">
+      <button id="pauseBtn" class="control-round" type="button" aria-label="Pause">Ⅱ</button>
+      <button id="micBtn" class="mic-button" type="button" aria-label="Start voice follow">🎙</button>
+      <button id="stopBtn" class="control-round" type="button" aria-label="Stop voice follow">■</button>
+    </div>
+    <p id="readerMessage" class="reader-message" aria-live="polite"></p>
+  </section>
+
+  <div id="settingsPanel" class="settings-backdrop" hidden>
+    <section class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="settings-heading"><h2 id="settingsTitle" data-i18n="settings">Settings</h2><button id="closeSettingsBtn" class="icon-btn" type="button" aria-label="Close">✕</button></div>
+      <label data-i18n="themeLabel">Theme</label>
+      <div class="theme-picker" role="group" aria-label="Choose appearance">
+        <button id="lightThemeBtn" class="theme-btn" type="button" aria-pressed="false" data-i18n="lightTheme">Light</button>
+        <button id="darkThemeBtn" class="theme-btn active" type="button" aria-pressed="true" data-i18n="darkTheme">Dark</button>
+      </div>
+      <label data-i18n="recognitionLanguage">Wika ng voice recognition</label>
+      <div class="language-picker settings-languages"><button class="language-btn active" data-lang="fil-PH" type="button">🇵🇭 Tagalog</button><button class="language-btn" data-lang="en-US" type="button">🇬🇧 English</button></div>
+      <label class="setting-line"><span data-i18n="voiceFollow">Voice Follow</span><input id="voiceToggle" type="checkbox" checked></label>
+      <label class="setting-line"><span data-i18n="tapJump">Tap any word to jump</span><input id="tapToggle" type="checkbox" checked></label>
+      <label class="setting-line"><span data-i18n="lineSpacing">Line spacing</span><input id="spacingInput" type="range" min="1.3" max="2.1" step="0.1" value="1.65"></label>
+      <p class="settings-note" data-i18n="speechNote">Maaaring mag-iba ang suporta sa voice recognition depende sa browser at device.</p>
+    </section>
+  </div>
+  <footer data-i18n="footer">Gumagana sa phone, tablet, at laptop gamit ang compatible na browser.</footer>
   <script src="app.js" defer></script>
 </body>
 </html>
