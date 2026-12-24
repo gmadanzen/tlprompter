@@ -1,4 +1,4 @@
-const CACHE_NAME = "tagalog-prompter-v5";
+const CACHE_NAME = "tagalog-prompter-v6";
 
 const APP_SHELL = [
   "./",

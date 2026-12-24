@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v1.0.1";
+  const APP_VERSION = "v1.0.2";
   const versionElement = document.getElementById("appVersion");
   if (versionElement) versionElement.textContent = APP_VERSION;
 
@@ -21,6 +21,8 @@
     fontSize: 36,
     demo: false,
     speechBuffer: [],
+    lastInterimKey: "",
+    finalResultCount: 0,
     wakeLock: null,
     sensitivity: "normal",
     searchMatches: [],
@@ -512,103 +514,58 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     return 1 - previous[b.length] / Math.max(a.length, b.length);
   }
 
-  function matchSpeech() {
-    const spoken = state.speechBuffer.slice(-8);
+  function matchSpeech(spokenWords, isInterim = false) {
+    const spoken = spokenWords.slice(-8);
     const config = getSensitivitySettings();
+    const minimumWords = isInterim ? Math.max(3, config.minWords) : config.minWords;
 
-    if (spoken.length < config.minWords || !state.words.length) return;
-
+    if (spoken.length < minimumWords || !state.words.length) return false;
     const currentWord = state.words[state.current];
-    if (!currentWord) return;
+    if (!currentWord) return false;
 
     const paragraph = currentWord.paragraph;
     let best = null;
-
     const from = Math.max(0, state.current - 1);
-    const to = Math.min(
-      state.words.length - config.minWords,
-      state.current + config.maxAhead
-    );
+    const to = Math.min(state.words.length - minimumWords, state.current + config.maxAhead);
 
-    for (
-      let n = Math.min(config.maxPhrase, spoken.length);
-      n >= config.minWords;
-      n--
-    ) {
+    for (let n = Math.min(config.maxPhrase, spoken.length); n >= minimumWords; n--) {
       const phrase = spoken.slice(-n);
-
       for (let i = from; i <= to; i++) {
-        if (state.words[i].paragraph !== paragraph) continue;
-        if (i > state.current + 3) continue;
-        if (i + n > state.words.length) continue;
-
+        if (state.words[i].paragraph !== paragraph || i > state.current + 3 || i + n > state.words.length) continue;
         let totalScore = 0;
         let exactMatches = 0;
         let valid = true;
-
         for (let j = 0; j < n; j++) {
           const target = state.words[i + j];
-
-          if (!target || target.paragraph !== paragraph) {
-            valid = false;
-            break;
-          }
-
+          if (!target || target.paragraph !== paragraph) { valid = false; break; }
           const score = similarity(phrase[j], target.norm);
-
-          if (score < 0.65) {
-            valid = false;
-            break;
-          }
-
+          if (score < (isInterim ? 0.90 : 0.65)) { valid = false; break; }
           if (phrase[j] === target.norm) exactMatches++;
           totalScore += score;
         }
-
         if (!valid) continue;
-
         const averageScore = totalScore / n;
-
-        // Mabilis na two-word match pero kailangang eksaktong magkatugma
-        // ang dalawang salita para hindi basta tumalon sa ibang linya.
         if (n === 2 && exactMatches < 2) continue;
-        const next = i + n;
-        const advance = next - state.current;
-
+        if (isInterim && exactMatches < n - 1) continue;
+        const advance = i + n - state.current;
         if (advance <= 0 || advance > 6) continue;
-        if (averageScore < (n === 2 ? 0.98 : 0.84)) continue;
-
+        if (averageScore < (isInterim ? 0.94 : n === 2 ? 0.98 : 0.84)) continue;
         const distance = Math.abs(i - state.current);
-
-        if (
-          !best ||
-          averageScore > best.score ||
-          (
-            averageScore === best.score &&
-            distance < best.distance
-          )
-        ) {
-          best = {
-            index: i,
-            count: n,
-            score: averageScore,
-            distance
-          };
+        if (!best || averageScore > best.score || (averageScore === best.score && distance < best.distance)) {
+          best = { index: i, count: n, score: averageScore, distance };
         }
       }
-
       if (best) break;
     }
-
-    if (!best) return;
-
+    if (!best) return false;
     state.current = best.index + best.count;
-    state.speechBuffer = [];
-
+    if (!isInterim) { state.speechBuffer = []; state.lastInterimKey = ""; }
     highlight(true);
+    return true;
   }
 
   function createRecognition() {
+    state.finalResultCount = 0;
     const recognition = new SpeechRecognition();
 
     // Gamitin ang mismong language na pinili ng user.
@@ -623,20 +580,35 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     };
 
     recognition.onresult = event => {
-      for (let i = event.resultIndex; i < event.results.length; i++) {
+      const interimWords = [];
+      for (let i = 0; i < event.results.length; i++) {
         const result = event.results[i];
         const transcript = result[0]?.transcript || "";
-
-        if (result.isFinal && transcript.trim()) {
-          const newWords = normalize(transcript)
-            .split(" ")
-            .filter(word => word.length > 1);
-
-          state.speechBuffer.push(...newWords);
-          state.speechBuffer = state.speechBuffer.slice(-8);
-
-          matchSpeech();
+        if (!transcript.trim()) continue;
+        const words = normalize(transcript).split(" ").filter(word => word.length > 1);
+        if (result.isFinal) {
+          if (i >= state.finalResultCount) {
+            state.speechBuffer.push(...words);
+            state.speechBuffer = state.speechBuffer.slice(-8);
+          }
+        } else {
+          interimWords.push(...words);
         }
+      }
+      let finalCount = 0;
+      while (finalCount < event.results.length && event.results[finalCount].isFinal) finalCount++;
+      state.finalResultCount = Math.max(state.finalResultCount, finalCount);
+
+      const interimKey = interimWords.join(" ");
+      const combinedWords = [...state.speechBuffer, ...interimWords].slice(-8);
+      if (interimWords.length) {
+        if (interimKey !== state.lastInterimKey) {
+          state.lastInterimKey = interimKey;
+          matchSpeech(combinedWords, true);
+        }
+      } else {
+        state.lastInterimKey = "";
+        if (state.speechBuffer.length) matchSpeech(state.speechBuffer, false);
       }
     };
 
