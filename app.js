@@ -391,7 +391,7 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     $("scriptInput").placeholder =
       lang === "en-US"
         ? "Type or paste your speech here…"
-        : "Ilagay o i-paste dito ang iyong script…";
+        : "Ilagay o i-paste dito ang iyong speech…";
 
     try {
       localStorage.setItem("tagalog-prompter-language", lang);
@@ -464,18 +464,45 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     );
   }
 
+  // Mas mahigpit na voice matching para maiwasan ang maling pagtalon.
   function getSensitivitySettings() {
     const settings = {
-      low: { minWords: 4, maxAhead: 8, maxPhrase: 8 },
-      normal: { minWords: 3, maxAhead: 12, maxPhrase: 7 },
-      high: { minWords: 2, maxAhead: 18, maxPhrase: 6 }
+      low: { minWords: 4, maxAhead: 3, maxPhrase: 6 },
+      normal: { minWords: 3, maxAhead: 4, maxPhrase: 6 },
+      high: { minWords: 3, maxAhead: 6, maxPhrase: 6 }
     };
 
     return settings[state.sensitivity] || settings.normal;
   }
 
+  function similarity(a, b) {
+    if (a === b) return 1;
+    if (!a || !b || a.length > 24 || b.length > 24) return 0;
+
+    let previous = Array.from(
+      { length: b.length + 1 },
+      (_, i) => i
+    );
+
+    for (let i = 1; i <= a.length; i++) {
+      const current = [i];
+
+      for (let j = 1; j <= b.length; j++) {
+        current[j] = Math.min(
+          current[j - 1] + 1,
+          previous[j] + 1,
+          previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+        );
+      }
+
+      previous = current;
+    }
+
+    return 1 - previous[b.length] / Math.max(a.length, b.length);
+  }
+
   function matchSpeech() {
-    const spoken = state.speechBuffer.slice();
+    const spoken = state.speechBuffer.slice(-8);
     const config = getSensitivitySettings();
 
     if (spoken.length < config.minWords || !state.words.length) return;
@@ -486,46 +513,70 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     const paragraph = currentWord.paragraph;
     let best = null;
 
+    const from = Math.max(0, state.current - 1);
+    const to = Math.min(
+      state.words.length - config.minWords,
+      state.current + config.maxAhead
+    );
+
     for (
       let n = Math.min(config.maxPhrase, spoken.length);
       n >= config.minWords;
       n--
     ) {
       const phrase = spoken.slice(-n);
-      const minIndex = Math.max(0, state.current - 1);
-      const maxIndex = Math.min(
-        state.words.length - n,
-        state.current + config.maxAhead
-      );
 
-      for (let i = minIndex; i <= maxIndex; i++) {
+      for (let i = from; i <= to; i++) {
         if (state.words[i].paragraph !== paragraph) continue;
+        if (i > state.current + 3) continue;
+        if (i + n > state.words.length) continue;
 
-        let matched = true;
+        let totalScore = 0;
+        let valid = true;
 
         for (let j = 0; j < n; j++) {
           const target = state.words[i + j];
 
-          if (!target || target.paragraph !== paragraph ||
-              phrase[j] !== target.norm) {
-            matched = false;
+          if (!target || target.paragraph !== paragraph) {
+            valid = false;
             break;
           }
+
+          const score = similarity(phrase[j], target.norm);
+
+          if (score < 0.65) {
+            valid = false;
+            break;
+          }
+
+          totalScore += score;
         }
 
-        if (!matched) continue;
+        if (!valid) continue;
 
+        const averageScore = totalScore / n;
         const next = i + n;
-        if (next <= state.current) continue;
+        const advance = next - state.current;
+
+        if (advance <= 0 || advance > 8) continue;
+        if (averageScore < 0.84) continue;
 
         const distance = Math.abs(i - state.current);
 
         if (
           !best ||
-          n > best.count ||
-          (n === best.count && distance < best.distance)
+          averageScore > best.score ||
+          (
+            averageScore === best.score &&
+            distance < best.distance
+          )
         ) {
-          best = { index: i, count: n, distance };
+          best = {
+            index: i,
+            count: n,
+            score: averageScore,
+            distance
+          };
         }
       }
 
@@ -536,13 +587,15 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
 
     state.current = best.index + best.count;
     state.speechBuffer = [];
+
     highlight(true);
   }
 
   function createRecognition() {
     const recognition = new SpeechRecognition();
 
-    recognition.lang = state.language === "en-US" ? "en-US" : "fil-PH";
+    // Gamitin ang mismong language na pinili ng user.
+    recognition.lang = state.language;
     recognition.continuous = true;
     recognition.interimResults = true;
     recognition.maxAlternatives = 3;
@@ -557,13 +610,14 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
         const result = event.results[i];
         const transcript = result[0]?.transcript || "";
 
-        if (result.isFinal) {
+        if (result.isFinal && transcript.trim()) {
           const newWords = normalize(transcript)
             .split(" ")
-            .filter(Boolean);
+            .filter(word => word.length > 1);
 
           state.speechBuffer.push(...newWords);
-          state.speechBuffer = state.speechBuffer.slice(-10);
+          state.speechBuffer = state.speechBuffer.slice(-8);
+
           matchSpeech();
         }
       }
@@ -572,15 +626,21 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     recognition.onerror = event => {
       const messages = {
         "not-allowed": t("permission"),
-        "service-not-allowed": "Hindi pinapayagan ng browser ang speech recognition service.",
-        "audio-capture": "Hindi makita ang microphone. Suriin ang device permission.",
-        "network": "May problema sa network. Suriin ang internet connection.",
-        "no-speech": "Walang narinig na pananalita. Maaari kang magsalita ulit.",
-        "language-not-supported": "Hindi suportado ang napiling wika."
+        "service-not-allowed":
+          "Hindi pinapayagan ng browser ang speech recognition service.",
+        "audio-capture":
+          "Hindi makita ang microphone. Suriin ang device permission.",
+        "network":
+          "May problema sa network. Suriin ang internet connection.",
+        "no-speech":
+          "Walang narinig na pananalita. Maaari kang magsalita ulit.",
+        "language-not-supported":
+          "Hindi suportado ang napiling wika."
       };
 
       $("readerMessage").textContent =
-        messages[event.error] || "Voice recognition error: " + event.error;
+        messages[event.error] ||
+        "Voice recognition error: " + event.error;
 
       if ([
         "not-allowed",
@@ -597,13 +657,18 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
         clearTimeout(state.restartTimer);
 
         state.restartTimer = setTimeout(() => {
-          if (!state.listening || state.paused || state.intentionalStop) return;
+          if (
+            !state.listening ||
+            state.paused ||
+            state.intentionalStop
+          ) return;
 
           try {
             state.recognition = createRecognition();
             state.recognition.start();
           } catch (error) {
             stopListening();
+
             $("readerMessage").textContent =
               "Hindi maipagpatuloy ang voice recognition. Subukang simulan muli.";
           }
@@ -616,7 +681,6 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     return recognition;
   }
 
-  // Updated microphone startup.
   async function startListening() {
     if (!SpeechRecognition) {
       $("readerMessage").textContent = t("noSpeech");
@@ -809,6 +873,7 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
       state.searchMatches.length;
 
     state.current = state.searchMatches[state.searchIndex];
+    state.speechBuffer = [];
     highlight(true);
     updateSearchDisplay();
   }
@@ -923,6 +988,7 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     if (value !== null) {
       $("scriptInput").value = value;
       state.current = 0;
+      state.speechBuffer = [];
       render();
     }
   });
