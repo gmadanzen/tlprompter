@@ -8,13 +8,13 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="styles.css">
-  <title>Tagalog Prompter</title>
+  <title>tlprompter</title>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="./" aria-label="Tagalog Prompter home">
       <span class="brand-mark">▶</span>
-      <span>Tagalog <b>Prompter</b><small data-i18n="tagline">Sundan ang iyong script nang madali at kumpiyansa.</small></span>
+      <span>tl<b>prompter</b><small data-i18n="tagline">Sundan ang iyong script nang madali at kumpiyansa.</small></span>
     </a>
     <button id="settingsBtn" class="icon-btn" type="button" aria-label="Settings">⚙</button>
   </header>
@@ -22,7 +22,7 @@
   <main id="homeView" class="home-view">
     <section class="hero-card">
       <p class="eyebrow" data-i18n="welcome">WELCOME TO</p>
-      <h1>Tagalog <span>Prompter</span></h1>
+      <h1>tl<span>prompter</span></h1>
       <p data-i18n="heroText">Ang iyong simple at maaasahang voice-follow teleprompter.</p>
       <div class="language-picker" role="group" aria-label="Select language">
         <button class="language-btn active" data-lang="fil-PH" type="button">🇵🇭 <span>Tagalog</span></button>
@@ -86,7 +86,7 @@
   <section id="readerView" class="reader-view" hidden aria-label="Teleprompter reading view">
     <div class="reader-top">
       <button id="closeReaderBtn" class="round-btn" type="button" aria-label="Back">✕</button>
-      <div class="reader-brand">Tagalog <b>Prompter</b></div>
+      <div class="reader-brand">tl<b>prompter</b></div>
       <button id="readerSettingsBtn" class="round-btn" type="button" aria-label="Settings">⚙</button>
     </div>
 
@@ -155,6 +155,11 @@
         <input id="spacingInput" type="range" min="1.3" max="2.1" step="0.1" value="1.65">
       </label>
 
+      <div class="settings-section-title">VOICE TRACKING</div>
+      <label for="lookaheadInput" class="range-setting"><span>Lookahead Words</span><output id="lookaheadValue">5</output></label>
+      <input id="lookaheadInput" type="range" min="2" max="12" step="1" value="5">
+      <label for="activeLineInput" class="range-setting"><span>Active Line Position</span><output id="activeLineValue">40%</output></label>
+      <input id="activeLineInput" type="range" min="15" max="75" step="1" value="40">
       <label for="voiceSensitivity">Voice sensitivity</label>
       <select id="voiceSensitivity">
         <option value="low">Low — mas mahigpit ang matching</option>
@@ -162,25 +167,29 @@
         <option value="high">High — mas maluwag ang matching</option>
       </select>
 
-      <label for="lookaheadInput">Lookahead Words <output id="lookaheadValue">5</output></label>
-      <input id="lookaheadInput" class="wide-range" type="range" min="2" max="12" step="1" value="5">
+      <p class="settings-note">Ang voice sensitivity ay nag-aadjust sa word matching, hindi sa hardware microphone volume.</p>
 
-      <label for="activeLineInput">Active Line Position <output id="activeLineValue">40%</output></label>
-      <input id="activeLineInput" class="wide-range" type="range" min="15" max="75" step="5" value="40">
-
-      <label for="readerTextColor">Text Color</label>
-      <input id="readerTextColor" class="wide-color" type="color" value="#f2f2f2">
-      <label for="readerBackgroundColor">Background</label>
-      <input id="readerBackgroundColor" class="wide-color" type="color" value="#000000">
-
-      <label for="readerFontStyle">Font Style</label>
-      <select id="readerFontStyle">
-        <option value="mono">Mono</option><option value="sans">Sans</option><option value="serif">Serif</option>
+      <div class="settings-section-title">READING DISPLAY</div>
+      <label for="fontSizeInput" class="range-setting"><span>Font Size</span><output id="fontSizeValue">40px</output></label>
+      <input id="fontSizeInput" type="range" min="22" max="80" step="1" value="40">
+      <label for="sideMarginsInput" class="range-setting"><span>Side Margins</span><output id="sideMarginsValue">5%</output></label>
+      <input id="sideMarginsInput" type="range" min="0" max="25" step="1" value="5">
+      <label for="fontStyleInput">Font Style</label>
+      <select id="fontStyleInput">
+        <option value="monospace">Mono</option>
+        <option value="system-ui">Sans</option>
+        <option value="Georgia,serif">Serif</option>
+        <option value="Arial,sans-serif">Arial</option>
       </select>
-      <label for="readerAlignment">Text Alignment</label>
-      <select id="readerAlignment"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select>
-      <label class="setting-line"><span>Smooth Scrolling</span><input id="smoothScrollToggle" type="checkbox" checked></label>
-      <p class="settings-note">Ang sensitivity ay nag-aadjust sa word matching, hindi sa hardware microphone volume.</p>
+      <div class="color-setting-grid">
+        <label for="textColorInput">Text Color<input id="textColorInput" type="color" value="#eeeeee"></label>
+        <label for="backgroundColorInput">Background<input id="backgroundColorInput" type="color" value="#000000"></label>
+      </div>
+      <label for="alignmentInput">Alignment</label>
+      <select id="alignmentInput"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option><option value="justify">Justify</option></select>
+      <label class="setting-line"><span>Mirror Mode</span><input id="mirrorToggle" type="checkbox"></label>
+      <label class="setting-line"><span>Smooth Scrolling</span><input id="smoothToggle" type="checkbox" checked></label>
+      <label class="setting-line"><span>Highlight Active Word</span><input id="highlightToggle" type="checkbox" checked></label>
       <p class="settings-note" data-i18n="speechNote">Maaaring mag-iba ang suporta sa voice recognition depende sa browser at device.</p>
     </section>
   </div>

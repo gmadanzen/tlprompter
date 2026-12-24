@@ -18,7 +18,7 @@
     paused: false,
     intentionalStop: false,
     restartTimer: null,
-    fontSize: 36,
+    fontSize: 40,
     demo: false,
     speechBuffer: [],
     lastInterimKey: "",
@@ -31,7 +31,8 @@
     presentation: false,
     lookahead: 5,
     activeLine: 40,
-    smoothScroll: true
+    smooth: true,
+    highlightActive: true
   };
 
   const translations = {
@@ -302,7 +303,7 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
 
     nodes.forEach((node, index) => {
       node.classList.toggle("spoken", index < state.current);
-      node.classList.toggle("current", index === state.current);
+      node.classList.toggle("current", state.highlightActive && index === state.current);
       node.classList.toggle("future", index > state.current);
     });
 
@@ -319,7 +320,7 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
         reader.scrollTo({
           top: reader.scrollTop + nodeRect.top -
             readerRect.top - readerRect.height * (state.activeLine / 100),
-          behavior: state.smoothScroll ? "smooth" : "auto"
+          behavior: state.smooth ? "smooth" : "auto"
         });
       }
     }
@@ -436,6 +437,36 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     if (meta) meta.content = chosen === "dark" ? "#17264b" : "#fffdf5";
   }
 
+  function applyDisplaySettings() {
+    const display = $("scriptDisplay");
+    if (!display) return;
+    display.style.fontSize = state.fontSize + "px";
+    display.style.lineHeight = $("spacingInput").value;
+    display.style.fontFamily = $("fontStyleInput").value;
+    display.style.color = $("textColorInput").value;
+    display.style.textAlign = $("alignmentInput").value;
+    display.style.paddingLeft = $("sideMarginsInput").value + "%";
+    display.style.paddingRight = $("sideMarginsInput").value + "%";
+    document.documentElement.style.setProperty("--reader-background", $("backgroundColorInput").value);
+    $("readerView").style.background = $("backgroundColorInput").value;
+    $("reader").style.background = $("backgroundColorInput").value;
+    $("lookaheadValue").textContent = state.lookahead;
+    $("activeLineValue").textContent = state.activeLine + "%";
+    $("fontSizeValue").textContent = state.fontSize + "px";
+    $("sideMarginsValue").textContent = $("sideMarginsInput").value + "%";
+  }
+
+  function bindRange(id, outputId, callback, suffix = "") {
+    const input = $(id);
+    const output = $(outputId);
+    if (!input) return;
+    input.addEventListener("input", () => {
+      if (output) output.textContent = input.value + suffix;
+      callback(Number(input.value));
+      applyDisplaySettings();
+    });
+  }
+
   function openReader(demo = false) {
     state.demo = demo;
 
@@ -488,7 +519,8 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
       high: { minWords: 2, maxAhead: 6, maxPhrase: 5 }
     };
 
-    return settings[state.sensitivity] || settings.normal;
+    const selected = settings[state.sensitivity] || settings.normal;
+    return { ...selected, maxAhead: Math.max(selected.maxAhead, state.lookahead) };
   }
 
   function similarity(a, b) {
@@ -529,12 +561,12 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     const paragraph = currentWord.paragraph;
     let best = null;
     const from = Math.max(0, state.current - 1);
-    const to = Math.min(state.words.length - minimumWords, state.current + Math.min(config.maxAhead, state.lookahead));
+    const to = Math.min(state.words.length - minimumWords, state.current + config.maxAhead);
 
     for (let n = Math.min(config.maxPhrase, spoken.length); n >= minimumWords; n--) {
       const phrase = spoken.slice(-n);
       for (let i = from; i <= to; i++) {
-        if (state.words[i].paragraph !== paragraph || i > state.current + 3 || i + n > state.words.length) continue;
+        if (state.words[i].paragraph !== paragraph || i > state.current + config.maxAhead || i + n > state.words.length) continue;
         let totalScore = 0;
         let exactMatches = 0;
         let valid = true;
@@ -551,7 +583,7 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
         if (n === 2 && exactMatches < 2) continue;
         if (isInterim && exactMatches < n - 1) continue;
         const advance = i + n - state.current;
-        if (advance <= 0 || advance > 6) continue;
+        if (advance <= 0 || advance > config.maxAhead + 2) continue;
         if (averageScore < (isInterim ? 0.94 : n === 2 ? 0.98 : 0.84)) continue;
         const distance = Math.abs(i - state.current);
         if (!best || averageScore > best.score || (averageScore === best.score && distance < best.distance)) {
@@ -572,7 +604,7 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     const recognition = new SpeechRecognition();
 
     // Gamitin ang mismong language na pinili ng user.
-    recognition.lang = state.language;
+    recognition.lang = state.language === "tl-PH" ? "fil-PH" : state.language;
     recognition.continuous = true;
     recognition.interimResults = true;
     recognition.maxAlternatives = 3;
@@ -919,6 +951,7 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     } catch (_) {}
 
     $("mirrorModeBtn").setAttribute("aria-pressed", String(state.mirror));
+    if ($("mirrorToggle")) $("mirrorToggle").checked = state.mirror;
   }
 
   async function togglePresentation() {
@@ -1103,45 +1136,33 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     } catch (_) {}
   });
 
+  // Extended reading and tracking controls.
+  bindRange("lookaheadInput", "lookaheadValue", value => { state.lookahead = value; try { localStorage.setItem("tlprompter-lookahead", value); } catch (_) {} });
+  bindRange("activeLineInput", "activeLineValue", value => { state.activeLine = value; try { localStorage.setItem("tlprompter-active-line", value); } catch (_) {} });
+  bindRange("fontSizeInput", "fontSizeValue", value => { state.fontSize = value; }, "px");
+  bindRange("sideMarginsInput", "sideMarginsValue", () => {} , "%");
+
+  ["fontStyleInput", "textColorInput", "backgroundColorInput", "alignmentInput"].forEach(id => {
+    $(id).addEventListener("input", applyDisplaySettings);
+    $(id).addEventListener("change", applyDisplaySettings);
+  });
+
+  $("smoothToggle").addEventListener("change", event => {
+    state.smooth = event.target.checked;
+  });
+  $("highlightToggle").addEventListener("change", event => {
+    state.highlightActive = event.target.checked;
+    highlight(false);
+  });
+  $("mirrorToggle").addEventListener("change", event => {
+    state.mirror = event.target.checked;
+    $("readerView").classList.toggle("mirror-mode", state.mirror);
+    $("mirrorModeBtn").setAttribute("aria-pressed", String(state.mirror));
+  });
+
   // Mirror and presentation.
   $("mirrorModeBtn").addEventListener("click", toggleMirror);
   $("presentationModeBtn").addEventListener("click", togglePresentation);
-
-  // Reader appearance and tracking controls.
-  function applyReaderPreferences() {
-    const root = document.documentElement;
-    const textColor = $("readerTextColor").value;
-    const backgroundColor = $("readerBackgroundColor").value;
-    root.style.setProperty("--reader-text-color", textColor);
-    root.style.setProperty("--reader-background-color", backgroundColor);
-    const fonts = { mono: 'ui-monospace, SFMono-Regular, Menlo, monospace', sans: 'Arial, Helvetica, sans-serif', serif: 'Georgia, "Times New Roman", serif' };
-    root.style.setProperty("--reader-font-family", fonts[$("readerFontStyle").value] || fonts.mono);
-    $("scriptDisplay").style.textAlign = $("readerAlignment").value;
-    try {
-      localStorage.setItem("tp-reader-text", textColor);
-      localStorage.setItem("tp-reader-bg", backgroundColor);
-      localStorage.setItem("tp-reader-font", $("readerFontStyle").value);
-      localStorage.setItem("tp-reader-align", $("readerAlignment").value);
-    } catch (_) {}
-  }
-  ["readerTextColor", "readerBackgroundColor", "readerFontStyle", "readerAlignment"].forEach(id => {
-    $(id).addEventListener("input", applyReaderPreferences);
-    $(id).addEventListener("change", applyReaderPreferences);
-  });
-  $("lookaheadInput").addEventListener("input", event => {
-    state.lookahead = Number(event.target.value);
-    $("lookaheadValue").textContent = String(state.lookahead);
-    try { localStorage.setItem("tp-lookahead", String(state.lookahead)); } catch (_) {}
-  });
-  $("activeLineInput").addEventListener("input", event => {
-    state.activeLine = Number(event.target.value);
-    $("activeLineValue").textContent = state.activeLine + "%";
-    try { localStorage.setItem("tp-active-line", String(state.activeLine)); } catch (_) {}
-  });
-  $("smoothScrollToggle").addEventListener("change", event => {
-    state.smoothScroll = event.target.checked;
-    try { localStorage.setItem("tp-smooth-scroll", String(state.smoothScroll)); } catch (_) {}
-  });
 
   // Restore settings.
   let savedLanguage = "fil-PH";
@@ -1159,6 +1180,8 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
 
     state.sensitivity =
       localStorage.getItem("tagalog-prompter-sensitivity") || "normal";
+    state.lookahead = Number(localStorage.getItem("tlprompter-lookahead") || 5);
+    state.activeLine = Number(localStorage.getItem("tlprompter-active-line") || 40);
 
     const savedColor =
       localStorage.getItem("tagalog-prompter-highlight-color");
@@ -1177,22 +1200,6 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     }
   } catch (_) {}
 
-  try {
-    state.lookahead = Math.min(12, Math.max(2, Number(localStorage.getItem("tp-lookahead") || 5)));
-    state.activeLine = Math.min(75, Math.max(15, Number(localStorage.getItem("tp-active-line") || 40)));
-    state.smoothScroll = localStorage.getItem("tp-smooth-scroll") !== "false";
-    $("lookaheadInput").value = state.lookahead;
-    $("lookaheadValue").textContent = String(state.lookahead);
-    $("activeLineInput").value = state.activeLine;
-    $("activeLineValue").textContent = state.activeLine + "%";
-    $("smoothScrollToggle").checked = state.smoothScroll;
-    $("readerTextColor").value = localStorage.getItem("tp-reader-text") || "#f2f2f2";
-    $("readerBackgroundColor").value = localStorage.getItem("tp-reader-bg") || "#000000";
-    $("readerFontStyle").value = localStorage.getItem("tp-reader-font") || "mono";
-    $("readerAlignment").value = localStorage.getItem("tp-reader-align") || "left";
-    applyReaderPreferences();
-  } catch (_) {}
-
   setLanguage(
     translations[savedLanguage] ? savedLanguage : "fil-PH"
   );
@@ -1200,10 +1207,15 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
   setTheme(savedTheme);
 
   $("voiceSensitivity").value = state.sensitivity;
+  $("lookaheadInput").value = state.lookahead;
+  $("activeLineInput").value = state.activeLine;
+  $("fontSizeInput").value = state.fontSize;
+  $("mirrorToggle").checked = state.mirror;
   $("readerView").classList.toggle("mirror-mode", state.mirror);
   $("mirrorModeBtn").setAttribute("aria-pressed", String(state.mirror));
 
   render();
+  applyDisplaySettings();
 
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     window.addEventListener("load", () => {

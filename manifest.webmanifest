@@ -1,6 +1,6 @@
 {
-  "name": "Tagalog Prompter",
-  "short_name": "Tagalog Prompter",
+  "name": "tlprompter",
+  "short_name": "tlprompter",
   "lang": "fil-PH",
   "start_url": "./",
   "scope": "./",
@@ -8,25 +8,10 @@
   "orientation": "any",
   "background_color": "#000000",
   "theme_color": "#17264b",
-  "description": "A responsive voice-follow teleprompter for Tagalog, English and Taglish.",
+  "description": "A voice-follow teleprompter for Tagalog, English, and Taglish.",
   "icons": [
-    {
-      "src": "icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icons/icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
