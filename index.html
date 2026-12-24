@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#101820">
-  <meta name="description" content="Tagalog voice-follow teleprompter para sa Android.">
+  <meta name="theme-color" content="#101014">
+  <meta name="description" content="SalitaSabay — Tagalog voice-follow teleprompter para sa Android.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="styles.css">
@@ -12,24 +12,24 @@
 </head>
 <body>
   <header class="topbar">
-    <div>
-      <p class="eyebrow">TELEPROMPTER</p>
-      <h1>SalitaSabay</h1>
-    </div>
+    <a class="brand" href="./" aria-label="SalitaSabay home">
+      <span class="brand-mark">S</span>
+      <span><span class="eyebrow">VOICE-FOLLOW TELEPROMPTER</span><strong>SalitaSabay</strong></span>
+    </a>
     <button id="fullscreenBtn" class="icon-btn" type="button" aria-label="Buong screen" title="Buong screen">⛶</button>
   </header>
 
   <main>
     <section id="setupPanel" class="panel setup-panel">
       <div class="section-heading">
-        <div><h2>Iyong iskrip</h2><p class="muted">I-paste o i-type ang babasahing teksto.</p></div>
+        <div><span class="mini-label">WORKSPACE</span><h2>Iyong iskrip</h2><p class="muted">Ihanda ang babasahin bago magsimula.</p></div>
         <span id="savedStatus" class="tiny-status">Naka-save sa device</span>
       </div>
-      <textarea id="scriptInput" spellcheck="true" placeholder="Ilagay dito ang iyong iskrip..."></textarea>
+      <textarea id="scriptInput" spellcheck="true" placeholder="Ilagay o i-paste dito ang iyong iskrip..."></textarea>
       <div class="button-row">
-        <button id="saveScriptBtn" class="secondary-btn" type="button">I-save</button>
+        <button id="saveScriptBtn" class="secondary-btn" type="button">I-save ang iskrip</button>
+        <button id="loadScriptBtn" class="quiet-btn" type="button">Ibalik</button>
         <button id="clearScriptBtn" class="quiet-btn" type="button">Burahin</button>
-        <button id="loadScriptBtn" class="quiet-btn" type="button">Ibalik ang huling iskrip</button>
       </div>
       <div class="settings-grid">
         <label>Wika ng pagkilala
@@ -49,38 +49,18 @@
       </div>
     </section>
 
-    <section class="status-panel panel" aria-live="polite">
-      <div class="status-line">
-        <span id="micDot" class="dot"></span>
-        <strong id="micStatus">Hindi aktibo ang mikropono</strong>
-        <span id="supportStatus" class="support-pill">Sinusuri ang suporta…</span>
-      </div>
-      <p id="recognitionMessage" class="muted">Hindi bubuksan ang mikropono hangga't hindi mo pinipili ang “Simulan ang Voice Follow.”</p>
-      <div class="transcript-wrap">
-        <span class="mini-label">HULING NAKILALANG PANANALITA</span>
-        <p id="transcript" class="transcript">Wala pang nakikilalang pananalita.</p>
-      </div>
-      <div class="progress-row">
-        <span id="positionText">Posisyon: 0 / 0 salita</span>
-        <strong id="progressText">0%</strong>
-      </div>
-      <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
-    </section>
-
     <section class="reader-panel">
       <div class="reader-toolbar">
-        <span class="mini-label">PAGBASA</span>
+        <div><span class="mini-label">LIVE READING</span><strong class="reader-heading">Sundan ang iyong mga salita</strong></div>
         <div class="reader-actions">
           <button id="smallerBtn" class="small-control" type="button" aria-label="Paliitin ang teksto">A−</button>
           <button id="largerBtn" class="small-control" type="button" aria-label="Palakihin ang teksto">A+</button>
-          <button id="mirrorBtn" class="small-control" type="button" aria-pressed="false">Salamin: Hindi</button>
+          <button id="mirrorBtn" class="small-control" type="button" aria-pressed="false">Salamin</button>
         </div>
       </div>
       <div id="reader" class="reader" tabindex="0" aria-label="Ipinapakitang iskrip">
         <div id="readerTopSpacer" class="reader-spacer"></div>
-        <div id="scriptDisplay" class="script-display">
-          <p class="placeholder">Ilagay muna ang iyong iskrip sa itaas.</p>
-        </div>
+        <div id="scriptDisplay" class="script-display"><p class="placeholder">Ilagay muna ang iyong iskrip sa itaas.</p></div>
         <div class="reader-spacer"></div>
       </div>
       <div class="manual-controls">
@@ -90,17 +70,32 @@
       </div>
     </section>
 
+    <section class="status-panel panel" aria-live="polite">
+      <div class="status-line">
+        <div class="status-title"><span id="micDot" class="dot"></span><strong id="micStatus">Hindi aktibo ang mikropono</strong></div>
+        <span id="supportStatus" class="support-pill">Sinusuri ang suporta…</span>
+      </div>
+      <p id="recognitionMessage" class="muted">Pindutin ang “Simulan ang Voice Follow” kapag handa ka nang magbasa.</p>
+      <div class="transcript-wrap">
+        <span class="mini-label">HULING NAKILALANG PANANALITA</span>
+        <p id="transcript" class="transcript">Wala pang nakikilalang pananalita.</p>
+      </div>
+      <div class="progress-row"><span id="positionText">Posisyon: 0 / 0 salita</span><strong id="progressText">0%</strong></div>
+      <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+    </section>
+
     <section class="controls-panel panel">
+      <div class="section-heading"><div><span class="mini-label">CONTROLS</span><h2>Mga kontrol</h2></div><span class="control-hint">Ikaw ang may kontrol</span></div>
       <div class="primary-controls">
         <button id="startBtn" class="start-btn" type="button">● Simulan ang Voice Follow</button>
         <button id="pauseBtn" class="pause-btn" type="button" disabled>Pahinga</button>
-        <button id="stopBtn" class="stop-btn" type="button" disabled>Itigil ang mikropono</button>
+        <button id="stopBtn" class="stop-btn" type="button" disabled>Itigil</button>
       </div>
       <div class="settings-grid compact">
-        <label>Laki ng linya
+        <label>Luwag ng pagitan ng linya
           <input id="lineSpacing" type="range" min="1.25" max="2.2" step="0.05" value="1.65">
         </label>
-        <label>Paggalaw sa manu-manong scroll
+        <label>Layo ng manu-manong scroll
           <input id="scrollStep" type="range" min="100" max="700" step="50" value="300">
         </label>
       </div>
@@ -112,9 +107,7 @@
     </section>
   </main>
 
-  <footer>
-    <p>Pribado ang iyong iskrip: lokal itong iniimbak sa browser. Ang pagkilala ng boses ay maaaring dumaan sa serbisyo ng browser.</p>
-  </footer>
+  <footer><p>Pribado ang iyong iskrip: lokal itong iniimbak sa browser. Ang pagkilala ng boses ay maaaring dumaan sa serbisyo ng browser.</p></footer>
   <script src="app.js" defer></script>
 </body>
 </html>
