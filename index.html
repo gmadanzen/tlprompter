@@ -1,10 +1,11 @@
+
 <!doctype html>
 <html lang="fil">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#17264b">
-  <meta name="description" content="Tagalog Prompter — voice-follow teleprompter in Tagalog and English.">
+  <meta name="description" content="Tagalog Prompter — voice-follow teleprompter in Tagalog, English and Taglish.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="styles.css">
@@ -12,7 +13,10 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="./" aria-label="Tagalog Prompter home"><span class="brand-mark">▶</span><span>Tagalog <b>Prompter</b><small data-i18n="tagline">Sundan ang iyong script nang madali at kumpiyansa.</small></span></a>
+    <a class="brand" href="./" aria-label="Tagalog Prompter home">
+      <span class="brand-mark">▶</span>
+      <span>Tagalog <b>Prompter</b><small data-i18n="tagline">Sundan ang iyong script nang madali at kumpiyansa.</small></span>
+    </a>
     <button id="settingsBtn" class="icon-btn" type="button" aria-label="Settings">⚙</button>
   </header>
 
@@ -24,11 +28,18 @@
       <div class="language-picker" role="group" aria-label="Select language">
         <button class="language-btn active" data-lang="fil-PH" type="button">🇵🇭 <span>Tagalog</span></button>
         <button class="language-btn" data-lang="en-US" type="button">🇬🇧 <span>English</span></button>
+        <button class="language-btn" data-lang="tl-PH" type="button">🌐 <span>Taglish</span></button>
       </div>
     </section>
 
     <section class="editor-card">
-      <div class="section-heading"><div><span class="eyebrow" data-i18n="yourScript">YOUR SCRIPT</span><h2 data-i18n="pasteScript">Ilagay ang iyong script</h2></div><span id="savedStatus" class="saved-status" data-i18n="saved">Naka-save sa device</span></div>
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow" data-i18n="yourScript">YOUR SCRIPT</span>
+          <h2 data-i18n="pasteScript">Ilagay ang iyong script</h2>
+        </div>
+        <span id="savedStatus" class="saved-status" data-i18n="saved">Naka-save sa device</span>
+      </div>
       <textarea id="scriptInput" spellcheck="true" placeholder="Ilagay o i-paste dito ang iyong speech..."></textarea>
       <div class="editor-tools">
         <button id="saveScriptBtn" class="outline-btn" type="button" data-i18n="save">I-save</button>
@@ -36,16 +47,41 @@
         <button id="clearScriptBtn" class="text-btn" type="button" data-i18n="clear">Burahin</button>
         <span id="wordCount" class="word-count">0 words</span>
       </div>
-      <div class="start-row"><button id="demoBtn" class="demo-btn" type="button"><span>▷</span><span><b data-i18n="tryDemo">Subukan ang Demo</b><small data-i18n="demoHint">Tingnan kung paano ito gumagana</small></span></button><button id="startReaderBtn" class="start-btn" type="button"><span>▶</span><span data-i18n="start">Simulan</span></button></div>
+      <div class="start-row">
+        <button id="demoBtn" class="demo-btn" type="button">
+          <span>▷</span>
+          <span><b data-i18n="tryDemo">Subukan ang Demo</b><small data-i18n="demoHint">Tingnan kung paano ito gumagana</small></span>
+        </button>
+        <button id="startReaderBtn" class="start-btn" type="button">
+          <span>▶</span><span data-i18n="start">Simulan</span>
+        </button>
+      </div>
       <p class="privacy-note" data-i18n="privacy">Ang iyong script ay naka-save lamang sa browser na ito.</p>
     </section>
   </main>
 
   <section id="readerView" class="reader-view" hidden aria-label="Teleprompter reading view">
-    <div class="reader-top"><button id="closeReaderBtn" class="round-btn" type="button" aria-label="Back">✕</button><div class="reader-brand">Tagalog <b>Prompter</b></div><button id="readerSettingsBtn" class="round-btn" type="button" aria-label="Settings">⚙</button></div>
-    <div class="reader-tools"><button id="fontDownBtn" class="round-btn" type="button" aria-label="Smaller text">A−</button><button id="fontUpBtn" class="round-btn" type="button" aria-label="Larger text">A+</button><button id="restartBtn" class="round-btn" type="button" data-i18n="restart">↺ Simula</button><span id="readerProgress" class="reader-progress">0%</span></div>
-    <div id="reader" class="reader" tabindex="0"><div id="scriptDisplay" class="script-display"><p class="placeholder">Ilagay muna ang iyong script.</p></div></div>
-    <div class="reader-status"><span id="micStatusDot" class="mic-dot"></span><span id="micStatus" data-i18n="micOff">Mikropono ay naka-off</span><span id="readerPosition">0 / 0</span></div>
+    <div class="reader-top">
+      <button id="closeReaderBtn" class="round-btn" type="button" aria-label="Back">✕</button>
+      <div class="reader-brand">Tagalog <b>Prompter</b></div>
+      <button id="readerSettingsBtn" class="round-btn" type="button" aria-label="Settings">⚙</button>
+    </div>
+    <div class="reader-tools">
+      <button id="fontDownBtn" class="round-btn" type="button" aria-label="Smaller text">A−</button>
+      <button id="fontUpBtn" class="round-btn" type="button" aria-label="Larger text">A+</button>
+      <button id="restartBtn" class="round-btn" type="button" data-i18n="restart">↺ Simula</button>
+      <span id="readerProgress" class="reader-progress">0%</span>
+    </div>
+    <div id="reader" class="reader" tabindex="0">
+      <div id="scriptDisplay" class="script-display">
+        <p class="placeholder">Ilagay muna ang iyong script.</p>
+      </div>
+    </div>
+    <div class="reader-status">
+      <span id="micStatusDot" class="mic-dot"></span>
+      <span id="micStatus" data-i18n="micOff">Mikropono ay naka-off</span>
+      <span id="readerPosition">0 / 0</span>
+    </div>
     <div class="floating-controls">
       <button id="pauseBtn" class="control-round" type="button" aria-label="Pause">Ⅱ</button>
       <button id="micBtn" class="mic-button" type="button" aria-label="Start voice follow">🎙</button>
@@ -56,20 +92,37 @@
 
   <div id="settingsPanel" class="settings-backdrop" hidden>
     <section class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-      <div class="settings-heading"><h2 id="settingsTitle" data-i18n="settings">Settings</h2><button id="closeSettingsBtn" class="icon-btn" type="button" aria-label="Close">✕</button></div>
+      <div class="settings-heading">
+        <h2 id="settingsTitle" data-i18n="settings">Settings</h2>
+        <button id="closeSettingsBtn" class="icon-btn" type="button" aria-label="Close">✕</button>
+      </div>
       <label data-i18n="themeLabel">Theme</label>
       <div class="theme-picker" role="group" aria-label="Choose appearance">
         <button id="lightThemeBtn" class="theme-btn" type="button" aria-pressed="false" data-i18n="lightTheme">Light</button>
         <button id="darkThemeBtn" class="theme-btn active" type="button" aria-pressed="true" data-i18n="darkTheme">Dark</button>
       </div>
       <label data-i18n="recognitionLanguage">Wika ng voice recognition</label>
-      <div class="language-picker settings-languages"><button class="language-btn active" data-lang="fil-PH" type="button">🇵🇭 Tagalog</button><button class="language-btn" data-lang="en-US" type="button">🇬🇧 English</button></div>
-      <label class="setting-line"><span data-i18n="voiceFollow">Voice Follow</span><input id="voiceToggle" type="checkbox" checked></label>
-      <label class="setting-line"><span data-i18n="tapJump">Tap any word to jump</span><input id="tapToggle" type="checkbox" checked></label>
-      <label class="setting-line"><span data-i18n="lineSpacing">Line spacing</span><input id="spacingInput" type="range" min="1.3" max="2.1" step="0.1" value="1.65"></label>
+      <div class="language-picker settings-languages">
+        <button class="language-btn active" data-lang="fil-PH" type="button">🇵🇭 Tagalog</button>
+        <button class="language-btn" data-lang="en-US" type="button">🇬🇧 English</button>
+        <button class="language-btn" data-lang="tl-PH" type="button">🌐 Taglish</button>
+      </div>
+      <label class="setting-line">
+        <span data-i18n="voiceFollow">Voice Follow</span>
+        <input id="voiceToggle" type="checkbox" checked>
+      </label>
+      <label class="setting-line">
+        <span data-i18n="tapJump">Pindutin ang salita para lumipat</span>
+        <input id="tapToggle" type="checkbox" checked>
+      </label>
+      <label class="setting-line">
+        <span data-i18n="lineSpacing">Agwat ng linya</span>
+        <input id="spacingInput" type="range" min="1.3" max="2.1" step="0.1" value="1.65">
+      </label>
       <p class="settings-note" data-i18n="speechNote">Maaaring mag-iba ang suporta sa voice recognition depende sa browser at device.</p>
     </section>
   </div>
+
   <footer data-i18n="footer">Gumagana sa phone, tablet, at laptop gamit ang compatible na browser.</footer>
   <script src="app.js" defer></script>
 </body>
