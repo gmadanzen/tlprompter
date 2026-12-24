@@ -16,107 +16,126 @@
     restartTimer: null,
     fontSize: 36,
     demo: false,
-    finalText: "",
-    interimText: "",
     speechBuffer: [],
-    wakeLock: null
+    wakeLock: null,
+    sensitivity: "normal",
+    searchMatches: [],
+    searchIndex: 0,
+    mirror: false,
+    presentation: false
   };
 
   const translations = {
     "fil-PH": {
-      tagline:"Sundan ang iyong script nang madali at kumpiyansa.",
-      welcome:"MALIGAYANG PAGDATING SA",
-      heroText:"Ang iyong simple at maaasahang voice-follow teleprompter.",
-      yourScript:"IYONG SCRIPT",
-      pasteScript:"Ilagay ang iyong script",
-      saved:"Naka-save sa device",
-      save:"I-save",restore:"Ibalik",clear:"Burahin",
-      tryDemo:"Subukan ang Demo",
-      demoHint:"Tingnan kung paano ito gumagana",
-      start:"Simulan",
-      privacy:"Ang iyong script ay naka-save lamang sa browser na ito.",
-      restart:"↺ Simula",
-      micOff:"Mikropono ay naka-off",
-      settings:"Mga Setting",
-      themeLabel:"Tema ng app",
-      lightTheme:"Light",darkTheme:"Dark",
-      recognitionLanguage:"Wika ng voice recognition",
-      voiceFollow:"Voice Follow",
-      tapJump:"Pindutin ang salita para lumipat",
-      lineSpacing:"Agwat ng linya",
-      speechNote:"Maaaring mag-iba ang suporta sa voice recognition depende sa browser at device.",
-      footer:"Gumagana sa phone, tablet, at laptop gamit ang compatible na browser.",
-      placeholder:"Ilagay muna ang iyong script.",
-      micOn:"Nakikinig…",paused:"Naka-pause",
-      tapHint:"Pindutin ang kahit anong salita para magpatuloy mula roon.",
-      micStart:"Pindutin ang mikropono para simulan ang voice follow.",
-      noSpeech:"Hindi suportado ang voice recognition sa browser na ito. Subukan ang Chrome.",
-      permission:"Payagan ang paggamit ng mikropono sa browser.",
-      demoText:"Maligayang pagdating sa Tagalog Prompter! Isa itong libre at madaling gamiting teleprompter na direktang gumagana sa iyong browser. Habang nagsasalita ka, awtomatikong sinusundan ng teksto ang iyong boses. Pansinin ang salitang naka-highlight. Ipinapakita nito kung nasaan ka na sa iyong script. Kung gusto mong lumipat sa ibang bahagi, pindutin lamang ang anumang salita at agad kang dadalhin doon. Maaari mo ring gamitin ang mga setting para baguhin ang laki ng letra, agwat ng mga linya, at tema ng app. May light mode at dark mode din para mapili mo ang mas komportableng itsura. Sinusuportahan nito ang Tagalog, English, at Taglish na voice recognition. Maaari mong i-save ang iyong script sa device at balikan ito anumang oras. Gumagana ang Tagalog Prompter sa phone, tablet, at laptop gamit ang compatible na browser. Ang iyong script ay nananatili sa browser na ginagamit mo. Subukan ang iba't ibang setting at hanapin ang pinakakomportableng paraan ng paggamit. Salamat sa paggamit ng Tagalog Prompter!"
-    },
+      tagline: "Sundan ang iyong script nang madali at kumpiyansa.",
+      welcome: "MALIGAYANG PAGDATING SA",
+      heroText: "Ang iyong simple at maaasahang voice-follow teleprompter.",
+      yourScript: "IYONG SCRIPT",
+      pasteScript: "Ilagay ang iyong script",
+      saved: "Naka-save sa device",
+      save: "I-save",
+      restore: "Ibalik",
+      clear: "Burahin",
+      tryDemo: "Subukan ang Demo",
+      demoHint: "Tingnan kung paano ito gumagana",
+      start: "Simulan",
+      privacy: "Ang iyong script ay naka-save lamang sa browser na ito.",
+      restart: "↺ Simula",
+      micOff: "Mikropono ay naka-off",
+      settings: "Mga Setting",
+      themeLabel: "Tema ng app",
+      lightTheme: "Light",
+      darkTheme: "Dark",
+      recognitionLanguage: "Wika ng voice recognition",
+      voiceFollow: "Voice Follow",
+      tapJump: "Pindutin ang salita para lumipat",
+      lineSpacing: "Agwat ng linya",
+      speechNote: "Maaaring mag-iba ang suporta sa voice recognition depende sa browser at device.",
+      footer: "Gumagana sa phone, tablet, at laptop gamit ang compatible na browser.",
+      placeholder: "Ilagay muna ang iyong script.",
+      micOn: "Nakikinig…",
+      paused: "Naka-pause",
+      tapHint: "Pindutin ang kahit anong salita para magpatuloy mula roon.",
+      micStart: "Pindutin ang mikropono para simulan ang voice follow.",
+      noSpeech: "Hindi suportado ang voice recognition sa browser na ito. Subukan ang Chrome.",
+      permission: "Payagan ang paggamit ng mikropono sa browser.",
+      demoText: `Maligayang pagdating sa Tagalog Prompter! Isa itong libre at madaling gamiting teleprompter na direktang gumagana sa iyong browser. Habang nagsasalita ka, awtomatikong sinusundan ng teksto ang iyong boses. Pansinin ang salitang naka-highlight. Ipinapakita nito kung nasaan ka na sa iyong script. Kung gusto mong lumipat sa ibang bahagi, pindutin lamang ang anumang salita at agad kang dadalhin doon.
 
+Maaari mo ring gamitin ang mga setting para baguhin ang laki ng letra, agwat ng mga linya, at tema ng app. May light mode at dark mode din para mapili mo ang mas komportableng itsura. Sinusuportahan nito ang Tagalog, English, at Taglish na voice recognition. Maaari mong i-save ang iyong script sa device at balikan ito anumang oras. Salamat sa paggamit ng Tagalog Prompter!`
+    },
     "en-US": {
-      tagline:"Follow your script with ease and confidence.",
-      welcome:"WELCOME TO",
-      heroText:"Your simple and reliable voice-follow teleprompter.",
-      yourScript:"YOUR SCRIPT",
-      pasteScript:"Add your script",
-      saved:"Saved on this device",
-      save:"Save",restore:"Restore",clear:"Clear",
-      tryDemo:"Try the Demo",
-      demoHint:"See how it works",
-      start:"Start",
-      privacy:"Your script is saved only in this browser.",
-      restart:"↺ Restart",
-      micOff:"Microphone is off",
-      settings:"Settings",
-      themeLabel:"App theme",
-      lightTheme:"Light",darkTheme:"Dark",
-      recognitionLanguage:"Voice recognition language",
-      voiceFollow:"Voice Follow",
-      tapJump:"Tap any word to jump",
-      lineSpacing:"Line spacing",
-      speechNote:"Voice recognition support may vary by browser and device.",
-      footer:"Works on phones, tablets, and laptops with a compatible browser.",
-      placeholder:"Add your script first.",
-      micOn:"Listening…",paused:"Paused",
-      tapHint:"Tap any word to continue from that point.",
-      micStart:"Tap the microphone to start voice follow.",
-      noSpeech:"Voice recognition is not supported in this browser. Try Chrome.",
-      permission:"Allow microphone access in your browser.",
-      demoText:"Welcome to Tagalog Prompter! This is a free and easy-to-use teleprompter that works directly in your browser. As you speak, the text automatically follows your voice. Notice the highlighted word. It shows exactly where you are in your script. If you want to jump to another part, simply tap any word and the prompter will move there instantly. You can also adjust the font size, line spacing, and app theme in the settings. Choose between light mode and dark mode to get the reading experience you prefer. The app supports Tagalog, English, and Taglish voice recognition. You can save your script on your device and restore it whenever you need it. Tagalog Prompter works on phones, tablets, and laptops using a compatible browser. Your script stays in the browser you use. Explore the settings and find the setup that works best for you. Thank you for using Tagalog Prompter!"
-    },
+      tagline: "Follow your script with ease and confidence.",
+      welcome: "WELCOME TO",
+      heroText: "Your simple and reliable voice-follow teleprompter.",
+      yourScript: "YOUR SCRIPT",
+      pasteScript: "Add your script",
+      saved: "Saved on this device",
+      save: "Save",
+      restore: "Restore",
+      clear: "Clear",
+      tryDemo: "Try the Demo",
+      demoHint: "See how it works",
+      start: "Start",
+      privacy: "Your script is saved only in this browser.",
+      restart: "↺ Restart",
+      micOff: "Microphone is off",
+      settings: "Settings",
+      themeLabel: "App theme",
+      lightTheme: "Light",
+      darkTheme: "Dark",
+      recognitionLanguage: "Voice recognition language",
+      voiceFollow: "Voice Follow",
+      tapJump: "Tap any word to jump",
+      lineSpacing: "Line spacing",
+      speechNote: "Voice recognition support may vary by browser and device.",
+      footer: "Works on phones, tablets, and laptops with a compatible browser.",
+      placeholder: "Add your script first.",
+      micOn: "Listening…",
+      paused: "Paused",
+      tapHint: "Tap any word to continue from that point.",
+      micStart: "Tap the microphone to start voice follow.",
+      noSpeech: "Voice recognition is not supported in this browser. Try Chrome.",
+      permission: "Allow microphone access in your browser.",
+      demoText: `Welcome to Tagalog Prompter! This is a free and easy-to-use teleprompter that works directly in your browser. As you speak, the text automatically follows your voice. Notice the highlighted word. It shows exactly where you are in your script. If you want to jump to another part, simply tap any word and the prompter will move there instantly.
 
+You can also adjust the font size, line spacing, and app theme in the settings. Choose between light mode and dark mode to get the reading experience you prefer. The app supports Tagalog, English, and Taglish voice recognition. You can save your script on your device and restore it whenever you need it. Thank you for using Tagalog Prompter!`
+    },
     "tl-PH": {
-      tagline:"Sundan ang script mo nang madali at confident.",
-      welcome:"WELCOME TO",
-      heroText:"Your simple and reliable voice-follow teleprompter.",
-      yourScript:"IYONG SCRIPT",
-      pasteScript:"Ilagay ang iyong script",
-      saved:"Naka-save sa device",
-      save:"Save",restore:"Restore",clear:"Clear",
-      tryDemo:"Try the Demo",
-      demoHint:"Tingnan kung paano ito gumagana",
-      start:"Start",
-      privacy:"Ang script mo ay naka-save lang sa browser na ito.",
-      restart:"↺ Restart",
-      micOff:"Microphone ay naka-off",
-      settings:"Settings",
-      themeLabel:"App theme",
-      lightTheme:"Light",darkTheme:"Dark",
-      recognitionLanguage:"Voice recognition language",
-      voiceFollow:"Voice Follow",
-      tapJump:"Tap any word to jump",
-      lineSpacing:"Line spacing",
-      speechNote:"Maaaring mag-iba ang voice recognition depende sa browser at device.",
-      footer:"Works sa phone, tablet, at laptop gamit ang compatible browser.",
-      placeholder:"Ilagay muna ang script mo.",
-      micOn:"Nakikinig…",paused:"Naka-pause",
-      tapHint:"Tap any word para magpatuloy mula roon.",
-      micStart:"Tap ang microphone para simulan ang voice follow.",
-      noSpeech:"Hindi supported ang voice recognition sa browser na ito. Try Chrome.",
-      permission:"Payagan ang microphone access sa browser.",
-      demoText:"Welcome sa Tagalog Prompter! Isa itong free at madaling gamiting teleprompter na direktang gumagana sa browser mo. Habang nagsasalita ka, automatic na sinusundan ng text ang voice mo. Pansinin ang highlighted word. Ipinapakita nito kung nasaan ka na sa script mo. Kung gusto mong lumipat sa ibang part, tap mo lang ang kahit anong word at agad kang dadalhin doon. Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. May light mode at dark mode din para piliin mo kung alin ang mas komportable sa mata mo. Supported nito ang Tagalog, English, at Taglish voice recognition. Puwede mong i-save ang script mo sa device at i-restore ito kapag kailangan mo. Gumagana ang Tagalog Prompter sa phone, tablet, at laptop gamit ang compatible browser. Nananatili sa browser mo ang script mo. Explore mo ang settings at piliin ang setup na pinakaangkop sa paggamit mo. Salamat sa paggamit ng Tagalog Prompter!"
+      tagline: "Sundan ang script mo nang madali at confident.",
+      welcome: "WELCOME TO",
+      heroText: "Your simple and reliable voice-follow teleprompter.",
+      yourScript: "IYONG SCRIPT",
+      pasteScript: "Ilagay ang script mo",
+      saved: "Naka-save sa device",
+      save: "Save",
+      restore: "Restore",
+      clear: "Burahin",
+      tryDemo: "Try the Demo",
+      demoHint: "Tingnan kung paano ito gumagana",
+      start: "Start",
+      privacy: "Ang script mo ay naka-save lang sa browser na ito.",
+      restart: "↺ Restart",
+      micOff: "Microphone ay naka-off",
+      settings: "Settings",
+      themeLabel: "App theme",
+      lightTheme: "Light",
+      darkTheme: "Dark",
+      recognitionLanguage: "Voice recognition language",
+      voiceFollow: "Voice Follow",
+      tapJump: "Tap any word to jump",
+      lineSpacing: "Line spacing",
+      speechNote: "Maaaring mag-iba ang voice recognition depende sa browser at device.",
+      footer: "Works sa phone, tablet, at laptop gamit ang compatible browser.",
+      placeholder: "Ilagay muna ang script mo.",
+      micOn: "Nakikinig…",
+      paused: "Naka-pause",
+      tapHint: "Tap any word para magpatuloy mula roon.",
+      micStart: "Tap ang microphone para simulan ang voice follow.",
+      noSpeech: "Hindi supported ang voice recognition sa browser na ito. Try Chrome.",
+      permission: "Payagan ang microphone access sa browser.",
+      demoText: `Welcome sa Tagalog Prompter! Isa itong free at madaling gamiting teleprompter na direktang gumagana sa browser mo. Habang nagsasalita ka, automatic na sinusundan ng text ang voice mo. Pansinin ang highlighted word. Ipinapakita nito kung nasaan ka na sa script mo. Kung gusto mong lumipat sa ibang part, tap mo lang ang kahit anong word at agad kang dadalhin doon.
+
+Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. May light mode at dark mode din para piliin mo kung alin ang mas komportable sa mata mo. Supported nito ang Tagalog, English, at Taglish voice recognition. Puwede mong i-save ang script mo sa device at i-restore ito kapag kailangan mo. Salamat sa paggamit ng Tagalog Prompter!`
     }
   };
 
@@ -134,9 +153,6 @@
       .trim();
   }
 
-  // Binabasa ang script at inaalis ang markup bago ito ipakita.
-  // Ang <break> ay nagiging boundary ng paragraph.
-  // Ang laman ng <mark> ay permanenteng naka-highlight.
   function parseScript(text) {
     const parts = [];
     const words = [];
@@ -149,15 +165,10 @@
     function addText(value) {
       if (!value) return;
 
-      const pieces = value.match(/\s+|\S+/g) || [];
-
-      pieces.forEach(piece => {
+      (value.match(/\s+|\S+/g) || []).forEach(piece => {
         if (/^\s+$/.test(piece)) {
           parts.push({ type: "space", value: piece });
-
-          if (/\n\s*\n/.test(piece)) {
-            paragraph++;
-          }
+          if (/\n\s*\n/.test(piece)) paragraph++;
           return;
         }
 
@@ -174,25 +185,19 @@
     }
 
     let match;
-
     while ((match = tagPattern.exec(text)) !== null) {
       addText(text.slice(lastPosition, match.index));
 
       const tag = match[0].toLowerCase();
 
       if (tag.startsWith("<break")) {
-        // Naglalagay ng pagitan upang hindi magsanib ang mga salita.
-        if (
-          parts.length &&
-          parts[parts.length - 1].type !== "space"
-        ) {
+        if (parts.length && parts[parts.length - 1].type !== "space") {
           parts.push({ type: "space", value: " " });
         }
-
         paragraph++;
       } else if (tag === "<mark>") {
         important = true;
-      } else if (tag === "</mark>") {
+      } else {
         important = false;
       }
 
@@ -200,48 +205,11 @@
     }
 
     addText(text.slice(lastPosition));
-
     return { parts, words };
   }
 
-  function setLanguage(lang) {
-    if (!translations[lang]) return;
-
-    if (state.listening) stopListening();
-
-    state.language = lang;
-    document.documentElement.lang =
-      lang === "en-US" ? "en" : "fil";
-
-    document.querySelectorAll("[data-lang]").forEach(button => {
-      button.classList.toggle("active", button.dataset.lang === lang);
-    });
-
-    document.querySelectorAll("[data-i18n]").forEach(element => {
-      const key = element.dataset.i18n;
-      if (translations[lang][key]) {
-        element.textContent = translations[lang][key];
-      }
-    });
-
-    $("scriptInput").placeholder =
-      lang === "en-US"
-        ? "Type or paste your speech here…"
-        : lang === "tl-PH"
-          ? "Ilagay o i-paste dito ang script mo…"
-          : "Ilagay o i-paste dito ang iyong speech…";
-
-    try {
-      localStorage.setItem("tagalog-prompter-language", lang);
-    } catch (_) {}
-
-    updateWordCount();
-  }
-
   function updateWordCount() {
-    const parsed = parseScript($("scriptInput").value);
-    const count = parsed.words.length;
-
+    const count = parseScript($("scriptInput").value).words.length;
     $("wordCount").textContent =
       count + (state.language === "en-US" ? " words" : " salita");
   }
@@ -262,7 +230,7 @@
     style.id = "prompterHighlightStyles";
     style.textContent = `
       #scriptDisplay .word.important {
-        background: #ffe36e !important;
+        background: var(--custom-highlight-color, #ffe36e) !important;
         color: #172033 !important;
         border-radius: .22em;
         padding: 0 .08em;
@@ -278,13 +246,42 @@
       }
 
       #scriptDisplay .word.current.important {
-        background: #ffe36e !important;
-        color: #172033 !important;
         outline: 2px solid #69b7ff;
         outline-offset: 1px;
       }
-    `;
 
+      #scriptDisplay .word.search-match {
+        outline: 2px solid #f0a500;
+        outline-offset: 2px;
+        border-radius: .18em;
+      }
+
+      #readerView.mirror-mode #scriptDisplay {
+        transform: scaleX(-1);
+      }
+
+      #readerView.presentation-mode {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        width: 100%;
+        height: 100%;
+        background: var(--app-bg, #fffdf5);
+      }
+
+      #readerView.presentation-mode .reader-top,
+      #readerView.presentation-mode .reader-tools {
+        opacity: .18;
+        transition: opacity .2s;
+      }
+
+      #readerView.presentation-mode .reader-top:focus-within,
+      #readerView.presentation-mode .reader-tools:focus-within,
+      #readerView.presentation-mode .reader-top:active,
+      #readerView.presentation-mode .reader-tools:active {
+        opacity: 1;
+      }
+    `;
     document.head.append(style);
   }
 
@@ -301,7 +298,6 @@
 
     if (scroll && nodes.length) {
       const node = nodes[Math.min(state.current, nodes.length - 1)];
-
       if (node) {
         const reader = $("reader");
         const readerRect = reader.getBoundingClientRect();
@@ -319,9 +315,7 @@
   function render() {
     addHighlightStyles();
 
-    const text = $("scriptInput").value;
-    const parsed = parseScript(text);
-
+    const parsed = parseScript($("scriptInput").value);
     state.words = parsed.words;
     state.current = Math.min(state.current, state.words.length);
 
@@ -346,14 +340,13 @@
         return;
       }
 
-      const word = part.word;
       const span = document.createElement("span");
-
       span.className = "word future";
-      if (word.important) span.classList.add("important");
+
+      if (part.word.important) span.classList.add("important");
 
       span.dataset.index = wordIndex;
-      span.textContent = word.raw;
+      span.textContent = part.word.raw;
 
       span.addEventListener("click", () => {
         if ($("tapToggle").checked) {
@@ -369,6 +362,37 @@
     });
 
     highlight(false);
+    updateWordCount();
+    updateSearchMatches();
+  }
+
+  function setLanguage(lang) {
+    if (!translations[lang]) return;
+    if (state.listening) stopListening();
+
+    state.language = lang;
+    document.documentElement.lang = lang === "en-US" ? "en" : "fil";
+
+    document.querySelectorAll("[data-lang]").forEach(button => {
+      button.classList.toggle("active", button.dataset.lang === lang);
+    });
+
+    document.querySelectorAll("[data-i18n]").forEach(element => {
+      const key = element.dataset.i18n;
+      if (translations[lang][key]) {
+        element.textContent = translations[lang][key];
+      }
+    });
+
+    $("scriptInput").placeholder =
+      lang === "en-US"
+        ? "Type or paste your speech here…"
+        : "Ilagay o i-paste dito ang iyong script…";
+
+    try {
+      localStorage.setItem("tagalog-prompter-language", lang);
+    } catch (_) {}
+
     updateWordCount();
   }
 
@@ -405,13 +429,13 @@
     document.querySelector(".topbar").hidden = true;
     document.querySelector("footer").hidden = true;
     $("readerView").hidden = false;
-
     $("reader").scrollTop = 0;
     $("readerMessage").textContent = t("micStart");
   }
 
   function closeReader() {
     stopListening();
+    exitPresentation();
 
     $("readerView").hidden = true;
     $("homeView").hidden = false;
@@ -436,69 +460,52 @@
     );
   }
 
-  // Mahigpit na phrase matching sa kasalukuyang bahagi ng script.
+  // Sensitivity controls phrase length and search distance.
+  function getSensitivitySettings() {
+    const settings = {
+      low: { minWords: 4, maxAhead: 8, maxPhrase: 8 },
+      normal: { minWords: 3, maxAhead: 12, maxPhrase: 7 },
+      high: { minWords: 2, maxAhead: 18, maxPhrase: 6 }
+    };
+
+    return settings[state.sensitivity] || settings.normal;
+  }
+
+  // Match only nearby words in the current paragraph.
   function matchSpeech() {
     const spoken = state.speechBuffer.slice();
+    const config = getSensitivitySettings();
 
-    if (spoken.length < 3 || !state.words.length) return;
+    if (spoken.length < config.minWords || !state.words.length) return;
 
     const currentWord = state.words[state.current];
     if (!currentWord) return;
 
-    const currentParagraph = currentWord.paragraph;
-
-    let paragraphEnd = state.current;
-
-    while (
-      paragraphEnd + 1 < state.words.length &&
-      state.words[paragraphEnd + 1].paragraph === currentParagraph
-    ) {
-      paragraphEnd++;
-    }
-
-    const remaining = paragraphEnd - state.current;
-
-    const allowedParagraphs = [currentParagraph];
-
-    // Papayagan ang kasunod na bahagi kapag malapit na sa dulo.
-    if (remaining <= 5 && paragraphEnd + 1 < state.words.length) {
-      allowedParagraphs.push(currentParagraph + 1);
-    }
-
+    const paragraph = currentWord.paragraph;
     let best = null;
 
-    for (let n = Math.min(8, spoken.length); n >= 3; n--) {
+    for (
+      let n = Math.min(config.maxPhrase, spoken.length);
+      n >= config.minWords;
+      n--
+    ) {
       const phrase = spoken.slice(-n);
-
-      const minIndex = Math.max(0, state.current - 2);
+      const minIndex = Math.max(0, state.current - 1);
       const maxIndex = Math.min(
         state.words.length - n,
-        state.current + 25
+        state.current + config.maxAhead
       );
 
       for (let i = minIndex; i <= maxIndex; i++) {
-        if (!allowedParagraphs.includes(state.words[i].paragraph)) {
-          continue;
-        }
-
-        // Hindi maaaring tumawid ang phrase sa paragraph boundary.
-        let sameParagraph = true;
-
-        for (let j = 0; j < n; j++) {
-          if (
-            state.words[i + j].paragraph !== state.words[i].paragraph
-          ) {
-            sameParagraph = false;
-            break;
-          }
-        }
-
-        if (!sameParagraph) continue;
+        if (state.words[i].paragraph !== paragraph) continue;
 
         let matched = true;
 
         for (let j = 0; j < n; j++) {
-          if (phrase[j] !== state.words[i + j].norm) {
+          const target = state.words[i + j];
+
+          if (!target || target.paragraph !== paragraph ||
+              phrase[j] !== target.norm) {
             matched = false;
             break;
           }
@@ -533,9 +540,7 @@
   function createRecognition() {
     const recognition = new SpeechRecognition();
 
-    recognition.lang =
-      state.language === "en-US" ? "en-US" : "fil-PH";
-
+    recognition.lang = state.language === "en-US" ? "en-US" : "fil-PH";
     recognition.continuous = true;
     recognition.interimResults = true;
     recognition.maxAlternatives = 3;
@@ -546,8 +551,6 @@
     };
 
     recognition.onresult = event => {
-      let interim = "";
-
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i];
         const transcript = result[0]?.transcript || "";
@@ -555,19 +558,13 @@
         if (result.isFinal) {
           const newWords = normalize(transcript)
             .split(" ")
-            .filter(word => word.length > 0);
+            .filter(Boolean);
 
           state.speechBuffer.push(...newWords);
-          state.speechBuffer = state.speechBuffer.slice(-8);
-
-          state.finalText = transcript;
+          state.speechBuffer = state.speechBuffer.slice(-10);
           matchSpeech();
-        } else {
-          interim += transcript + " ";
         }
       }
-
-      state.interimText = interim.trim();
     };
 
     recognition.onerror = event => {
@@ -577,7 +574,7 @@
         "audio-capture": "Hindi makita ang microphone. Suriin ang device permission.",
         "network": "May problema sa network. Suriin ang internet connection.",
         "no-speech": "Walang narinig na pananalita. Maaari kang magsalita ulit.",
-        "language-not-supported": "Hindi suportado ang napiling wika ng speech service."
+        "language-not-supported": "Hindi suportado ang napiling wika."
       };
 
       $("readerMessage").textContent =
@@ -638,8 +635,6 @@
 
       state.intentionalStop = false;
       state.paused = false;
-      state.finalText = "";
-      state.interimText = "";
       state.speechBuffer = [];
       state.listening = true;
 
@@ -651,7 +646,6 @@
           state.wakeLock = await navigator.wakeLock.request("screen");
         }
       } catch (_) {}
-
     } catch (error) {
       state.listening = false;
       state.intentionalStop = true;
@@ -681,7 +675,6 @@
     } catch (_) {}
 
     state.wakeLock = null;
-
     setMic(false);
     $("pauseBtn").textContent = "Ⅱ";
   }
@@ -699,7 +692,6 @@
 
       $("pauseBtn").textContent = "▶";
       $("readerMessage").textContent = t("paused");
-
     } else {
       state.paused = false;
 
@@ -722,6 +714,201 @@
     } catch (_) {}
   }
 
+  // Import and export plain TXT files.
+  function importScript(file) {
+    if (!file) return;
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      $("scriptInput").value = String(reader.result || "");
+      state.current = 0;
+      render();
+      save();
+    };
+
+    reader.onerror = () => {
+      alert("Hindi mabasa ang file. Subukan ulit.");
+    };
+
+    reader.readAsText(file);
+  }
+
+  function exportScript() {
+    const content = $("scriptInput").value;
+
+    if (!content.trim()) {
+      alert("Walang script na ie-export.");
+      return;
+    }
+
+    const blob = new Blob([content], {
+      type: "text/plain;charset=utf-8"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "tagalog-prompter-script.txt";
+    document.body.append(link);
+    link.click();
+    link.remove();
+
+    URL.revokeObjectURL(url);
+  }
+
+  // Search the script and jump to matching words.
+  function updateSearchMatches() {
+    const input = $("scriptSearchInput");
+    if (!input) return;
+
+    const query = normalize(input.value);
+    state.searchMatches = [];
+    state.searchIndex = 0;
+
+    if (query) {
+      state.words.forEach((word, index) => {
+        if (word.norm.includes(query)) {
+          state.searchMatches.push(index);
+        }
+      });
+    }
+
+    updateSearchDisplay();
+  }
+
+  function updateSearchDisplay() {
+    const count = $("scriptSearchCount");
+    if (!count) return;
+
+    count.textContent = state.searchMatches.length
+      ? `${state.searchIndex + 1} / ${state.searchMatches.length}`
+      : "0 / 0";
+
+    $("scriptDisplay").querySelectorAll(".word").forEach(node => {
+      node.classList.remove("search-match");
+    });
+
+    state.searchMatches.forEach(index => {
+      const node = $("scriptDisplay").querySelector(
+        `.word[data-index="${index}"]`
+      );
+      if (node) node.classList.add("search-match");
+    });
+  }
+
+  function moveSearch(direction) {
+    if (!state.searchMatches.length) return;
+
+    state.searchIndex =
+      (state.searchIndex + direction + state.searchMatches.length) %
+      state.searchMatches.length;
+
+    state.current = state.searchMatches[state.searchIndex];
+    highlight(true);
+    updateSearchDisplay();
+  }
+
+  // Wrap selected script text in <mark> tags.
+  function applyHighlight() {
+    const input = $("scriptInput");
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+
+    if (start === end) {
+      alert("Piliin muna ang mga salitang gusto mong i-highlight.");
+      return;
+    }
+
+    const selected = input.value.slice(start, end);
+    const before = input.value.slice(0, start);
+    const after = input.value.slice(end);
+
+    input.value = before + "<mark>" + selected + "</mark>" + after;
+    input.focus();
+    input.setSelectionRange(
+      start + 6,
+      start + 6 + selected.length
+    );
+
+    render();
+    save();
+  }
+
+  function removeHighlight() {
+    const input = $("scriptInput");
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+
+    if (start === end) {
+      alert("Piliin muna ang bahaging aalisan ng highlight.");
+      return;
+    }
+
+    const selected = input.value.slice(start, end)
+      .replace(/<\/?mark\s*>/gi, "");
+
+    input.setRangeText(selected, start, end, "select");
+    render();
+    save();
+  }
+
+  // Mirror mode.
+  function toggleMirror() {
+    state.mirror = !state.mirror;
+    $("readerView").classList.toggle("mirror-mode", state.mirror);
+
+    try {
+      localStorage.setItem("tagalog-prompter-mirror", String(state.mirror));
+    } catch (_) {}
+
+    $("mirrorModeBtn").setAttribute("aria-pressed", String(state.mirror));
+  }
+
+  // Presentation mode with Escape key support.
+  async function togglePresentation() {
+    if (state.presentation) {
+      exitPresentation();
+      return;
+    }
+
+    state.presentation = true;
+    $("readerView").classList.add("presentation-mode");
+    $("presentationModeBtn").setAttribute("aria-pressed", "true");
+
+    try {
+      if (document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch (_) {}
+  }
+
+  function exitPresentation() {
+    state.presentation = false;
+    $("readerView").classList.remove("presentation-mode");
+    $("presentationModeBtn").setAttribute("aria-pressed", "false");
+
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement && state.presentation) {
+      state.presentation = false;
+      $("readerView").classList.remove("presentation-mode");
+      $("presentationModeBtn").setAttribute("aria-pressed", "false");
+    }
+  });
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && state.presentation) {
+      exitPresentation();
+    }
+  });
+
+  // Existing language controls.
   document.querySelectorAll("[data-lang]").forEach(button => {
     button.addEventListener("click", () => setLanguage(button.dataset.lang));
   });
@@ -758,7 +945,6 @@
       $("scriptInput").focus();
       return;
     }
-
     openReader(false);
   });
 
@@ -773,8 +959,6 @@
 
   $("restartBtn").addEventListener("click", () => {
     state.current = 0;
-    state.finalText = "";
-    state.interimText = "";
     state.speechBuffer = [];
     highlight(true);
   });
@@ -812,6 +996,52 @@
     if (event.target === $("settingsPanel")) closeSettings();
   });
 
+  // New feature: import and export.
+  $("importScriptBtn").addEventListener("click", () => {
+    $("importScriptInput").click();
+  });
+
+  $("importScriptInput").addEventListener("change", event => {
+    importScript(event.target.files[0]);
+    event.target.value = "";
+  });
+
+  $("exportScriptBtn").addEventListener("click", exportScript);
+
+  // New feature: script search.
+  $("scriptSearchInput").addEventListener("input", updateSearchMatches);
+  $("scriptSearchPrevBtn").addEventListener("click", () => moveSearch(-1));
+  $("scriptSearchNextBtn").addEventListener("click", () => moveSearch(1));
+
+  // New feature: custom highlight.
+  $("highlightSelectionBtn").addEventListener("click", applyHighlight);
+  $("removeHighlightBtn").addEventListener("click", removeHighlight);
+
+  $("highlightColorInput").addEventListener("input", event => {
+    document.documentElement.style.setProperty(
+      "--custom-highlight-color",
+      event.target.value
+    );
+
+    try {
+      localStorage.setItem("tagalog-prompter-highlight-color", event.target.value);
+    } catch (_) {}
+  });
+
+  // New feature: voice matching sensitivity.
+  $("voiceSensitivity").addEventListener("change", event => {
+    state.sensitivity = event.target.value;
+
+    try {
+      localStorage.setItem("tagalog-prompter-sensitivity", state.sensitivity);
+    } catch (_) {}
+  });
+
+  // New feature: mirror and presentation modes.
+  $("mirrorModeBtn").addEventListener("click", toggleMirror);
+  $("presentationModeBtn").addEventListener("click", togglePresentation);
+
+  // Restore saved settings.
   let savedLanguage = "fil-PH";
   let savedTheme = "dark";
 
@@ -820,6 +1050,26 @@
       localStorage.getItem("tagalog-prompter-language") || "fil-PH";
     savedTheme =
       localStorage.getItem("tagalog-prompter-theme") || "dark";
+
+    state.mirror =
+      localStorage.getItem("tagalog-prompter-mirror") === "true";
+
+    state.sensitivity =
+      localStorage.getItem("tagalog-prompter-sensitivity") || "normal";
+
+    const savedColor =
+      localStorage.getItem("tagalog-prompter-highlight-color");
+
+    if (savedColor) {
+      $("highlightColorInput").value = savedColor;
+      document.documentElement.style.setProperty(
+        "--custom-highlight-color",
+        savedColor
+      );
+    }
+
+    const savedScript = localStorage.getItem("tagalog-prompter-script");
+    if (savedScript !== null) $("scriptInput").value = savedScript;
   } catch (_) {}
 
   setLanguage(
@@ -828,10 +1078,9 @@
 
   setTheme(savedTheme);
 
-  try {
-    const savedScript = localStorage.getItem("tagalog-prompter-script");
-    if (savedScript !== null) $("scriptInput").value = savedScript;
-  } catch (_) {}
+  $("voiceSensitivity").value = state.sensitivity;
+  $("readerView").classList.toggle("mirror-mode", state.mirror);
+  $("mirrorModeBtn").setAttribute("aria-pressed", String(state.mirror));
 
   render();
 
