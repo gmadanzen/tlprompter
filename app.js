@@ -1,6 +1,10 @@
 (() => {
   "use strict";
 
+  const APP_VERSION = "v1.0.1";
+  const versionElement = document.getElementById("appVersion");
+  if (versionElement) versionElement.textContent = APP_VERSION;
+
   const $ = id => document.getElementById(id);
   const SpeechRecognition =
     window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -384,7 +388,14 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
     document.querySelectorAll("[data-i18n]").forEach(element => {
       const key = element.dataset.i18n;
       if (translations[lang][key]) {
-        element.textContent = translations[lang][key];
+        const version = element.querySelector("#appVersion");
+        if (version) {
+          const textNode = Array.from(element.childNodes)
+            .find(node => node.nodeType === Node.TEXT_NODE);
+          if (textNode) textNode.textContent = translations[lang][key];
+        } else {
+          element.textContent = translations[lang][key];
+        }
       }
     });
 
@@ -467,9 +478,9 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
   // Mas mahigpit na voice matching para maiwasan ang maling pagtalon.
   function getSensitivitySettings() {
     const settings = {
-      low: { minWords: 4, maxAhead: 3, maxPhrase: 6 },
-      normal: { minWords: 3, maxAhead: 4, maxPhrase: 6 },
-      high: { minWords: 3, maxAhead: 6, maxPhrase: 6 }
+      low: { minWords: 3, maxAhead: 3, maxPhrase: 5 },
+      normal: { minWords: 2, maxAhead: 4, maxPhrase: 5 },
+      high: { minWords: 2, maxAhead: 6, maxPhrase: 5 }
     };
 
     return settings[state.sensitivity] || settings.normal;
@@ -532,6 +543,7 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
         if (i + n > state.words.length) continue;
 
         let totalScore = 0;
+        let exactMatches = 0;
         let valid = true;
 
         for (let j = 0; j < n; j++) {
@@ -549,17 +561,22 @@ Sa settings, puwede mong baguhin ang font size, line spacing, at theme ng app. M
             break;
           }
 
+          if (phrase[j] === target.norm) exactMatches++;
           totalScore += score;
         }
 
         if (!valid) continue;
 
         const averageScore = totalScore / n;
+
+        // Mabilis na two-word match pero kailangang eksaktong magkatugma
+        // ang dalawang salita para hindi basta tumalon sa ibang linya.
+        if (n === 2 && exactMatches < 2) continue;
         const next = i + n;
         const advance = next - state.current;
 
-        if (advance <= 0 || advance > 8) continue;
-        if (averageScore < 0.84) continue;
+        if (advance <= 0 || advance > 6) continue;
+        if (averageScore < (n === 2 ? 0.98 : 0.84)) continue;
 
         const distance = Math.abs(i - state.current);
 

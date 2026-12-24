@@ -990,3 +990,13 @@ html[data-theme="light"] .script-display .word.important {
     min-height: 460px;
   }
 }
+
+
+/* App version: small text at the bottom of the home screen */
+.app-version {
+  display: block;
+  margin-top: 7px;
+  font-size: .65rem;
+  letter-spacing: .04em;
+  color: #9aa3b5;
+}
