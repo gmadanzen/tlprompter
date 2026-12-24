@@ -9,6 +9,9 @@
   --white: #fff;
   --black: #050505;
   --custom-highlight-color: #ffe36e;
+  --reader-text-color: #f2f2f2;
+  --reader-background-color: #000;
+  --reader-font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 * {
@@ -299,8 +302,8 @@ textarea::placeholder {
   position: fixed;
   inset: 0;
   z-index: 5;
-  background: #050505;
-  color: #fff;
+  background: var(--reader-background-color, #050505);
+  color: var(--reader-text-color, #fff);
   display: flex;
   flex-direction: column;
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
@@ -361,6 +364,8 @@ textarea::placeholder {
 }
 
 .script-display {
+  font-family: var(--reader-font-family, ui-monospace, monospace);
+  color: var(--reader-text-color, #f2f2f2);
   font-size: clamp(30px, 4vw, 48px);
   line-height: 1.65;
   font-weight: 550;
@@ -814,8 +819,8 @@ html[data-theme="dark"] .highlight-tools input[type="color"] {
 /* light reader */
 
 html[data-theme="light"] .reader-view {
-  background: #fffdf5;
-  color: #172344;
+  background: var(--reader-background-color, #fffdf5);
+  color: var(--reader-text-color, #172344);
 }
 
 html[data-theme="light"] .reader-top .round-btn,
@@ -1000,3 +1005,8 @@ html[data-theme="light"] .script-display .word.important {
   letter-spacing: .04em;
   color: #9aa3b5;
 }
+
+/* Extended reader settings */
+.wide-range { width: 100%; accent-color: #e6b900; margin: 8px 0 18px; }
+.wide-color { width: 100%; height: 42px; margin: 7px 0 16px; border: 1px solid var(--line); border-radius: 9px; background: transparent; padding: 4px; }
+.settings-card output { float: right; color: #d9a900; font-weight: 700; }

@@ -162,7 +162,25 @@
         <option value="high">High — mas maluwag ang matching</option>
       </select>
 
-      <p class="settings-note">Ang voice sensitivity ay mag-aadjust sa word matching, hindi sa hardware microphone volume.</p>
+      <label for="lookaheadInput">Lookahead Words <output id="lookaheadValue">5</output></label>
+      <input id="lookaheadInput" class="wide-range" type="range" min="2" max="12" step="1" value="5">
+
+      <label for="activeLineInput">Active Line Position <output id="activeLineValue">40%</output></label>
+      <input id="activeLineInput" class="wide-range" type="range" min="15" max="75" step="5" value="40">
+
+      <label for="readerTextColor">Text Color</label>
+      <input id="readerTextColor" class="wide-color" type="color" value="#f2f2f2">
+      <label for="readerBackgroundColor">Background</label>
+      <input id="readerBackgroundColor" class="wide-color" type="color" value="#000000">
+
+      <label for="readerFontStyle">Font Style</label>
+      <select id="readerFontStyle">
+        <option value="mono">Mono</option><option value="sans">Sans</option><option value="serif">Serif</option>
+      </select>
+      <label for="readerAlignment">Text Alignment</label>
+      <select id="readerAlignment"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select>
+      <label class="setting-line"><span>Smooth Scrolling</span><input id="smoothScrollToggle" type="checkbox" checked></label>
+      <p class="settings-note">Ang sensitivity ay nag-aadjust sa word matching, hindi sa hardware microphone volume.</p>
       <p class="settings-note" data-i18n="speechNote">Maaaring mag-iba ang suporta sa voice recognition depende sa browser at device.</p>
     </section>
   </div>
